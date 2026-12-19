@@ -499,10 +499,10 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
                         ? 'cleared_after_edit'
                         : estimates.some((a) => a.lyingConfidence !== null)
                           ? 'reviewed'
-                          : 'insufficient_evidence',
+                          : 'no_matched_estimate',
                       statements: estimates,
                       interpretation:
-                        'Self-reported, uncalibrated confidence in deliberate deception. Null means insufficient evidence. No verified accuracy or inference from V3 or source checks.',
+                        'Uncalibrated Astra estimate of knowing falsehood. 50 means undecided. Null means no valid estimate. Statement uses the available dialogue. Linked cites a separate caption. Repeated marks the same wording at another time, without independent confirmation. No inference from V3 or source checks.',
                     },
                   }
                 : {}),

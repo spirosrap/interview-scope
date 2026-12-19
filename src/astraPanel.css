@@ -142,3 +142,26 @@
     gap: 4px;
   }
 }
+.astraBasis {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 7px;
+  color: #f4d39a;
+  background: #352b21;
+  font-size: 12px;
+  border-radius: 5px;
+}
+.astraBasis[data-basis='linked'] {
+  color: #82e8d9;
+  background: #0f302f;
+}
+.astraScore div {
+  position: relative;
+}
+.astraScore div::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 2px;
+  background: #eef7ff;
+}

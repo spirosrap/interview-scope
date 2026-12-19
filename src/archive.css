@@ -228,3 +228,33 @@ main.archive {
     display: none;
   }
 }
+.archive .arcEstimate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  line-height: 1.5;
+  padding: 14px;
+  white-space: normal;
+  color: #edf7ff;
+}
+.arcEstimateTop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+}
+.arcEstimateTop strong,
+.arcSavedScore strong {
+  font: 500 22px var(--mono);
+  color: var(--aqua);
+}
+.arcEstimateTop small {
+  margin-left: auto;
+}
+.arcEstimate b {
+  color: var(--aqua);
+}
+.arcEstimate > small {
+  font-weight: 400;
+}

@@ -66,9 +66,19 @@ try {
                 start: 1,
                 quote: 'Example.',
                 lyingConfidence: 76,
+                basis: 'statement',
                 reason: 'Example reason',
-                evidenceTime: 3,
-                evidenceQuote: 'Support.',
+                evidenceTime: null,
+                evidenceQuote: '',
+              },
+              {
+                start: 3,
+                quote: 'Support.',
+                lyingConfidence: 50,
+                basis: 'statement',
+                reason: 'Neutral example',
+                evidenceTime: null,
+                evidenceQuote: '',
               },
             ]
       return route.fulfill({
@@ -135,8 +145,24 @@ try {
         '.arcChoices button:last-child[aria-pressed=true]:has-text("No score")',
       )
     else {
-      await p.click('.arcEstimate')
+      const buttons = p.locator('.arcEstimate')
+      assert.equal(await buttons.count(), 2)
+      assert.match(await buttons.first().textContent(), /Statement only/)
+      assert.match(await buttons.first().textContent(), /Example reason/)
+      await buttons.last().click()
+      assert.equal(await p.inputValue('#arcConfidence'), '50')
+      assert.match(await p.locator('.arcSavedScore').textContent(), /Undecided/)
+      await buttons.first().click()
       assert.equal(await p.inputValue('#arcConfidence'), '76')
+      assert.equal(await buttons.first().getAttribute('aria-pressed'), 'true')
+      assert.match(await p.locator('.arcSavedScore').textContent(), /76%/)
+      if (process.env.SNAP)
+        await p
+          .locator('.arcGrid')
+          .screenshot({ path: join(process.env.SNAP, 'archive-result.png') })
+      await p.setViewportSize({ width: 360, height: 810 })
+      assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await p.setViewportSize({ width: 1100, height: 850 })
     }
   }
   await p.locator('.arcSteps button').nth(2).click()

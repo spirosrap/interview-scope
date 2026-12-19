@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight, Download, ExternalLink, Film, Sparkles } from 'lucide-react'
+import { basisLabel } from './AstraPanel'
 import { getStatus, serverReview, type Status } from './analyze'
 import { alignEstimates, type AstraEstimate } from './astraEstimates'
 import { importArchiveClip } from './importClip'
@@ -156,11 +157,13 @@ function Results({
 function Excerpt({
   clip,
   usage,
+  chosen,
   status,
   record,
 }: {
   clip: Clip
   usage?: AstraUsage
+  chosen?: Entry['astra']
   status?: Status
   record?: (e: Entry) => void
 }) {
@@ -169,6 +172,7 @@ function Excerpt({
   const [url, setUrl] = useState('')
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
+  const [selected, setSelected] = useState<number>()
   const [estimates, setEstimates] = useState<AstraEstimate[]>()
   const job = useRef<AbortController | null>(null)
   useEffect(() => () => job.current?.abort(), [])
@@ -206,6 +210,7 @@ function Excerpt({
         setEstimates(matches)
         record({
           usage: result.usage,
+          basis: undefined,
           astra: matches.some((m) => m.lyingConfidence !== null) ? undefined : 'none',
         })
       }
@@ -275,35 +280,57 @@ function Excerpt({
           </button>
         </>
       )}
-      {(usage || estimates) && <UsageSummary usage={usage} />}
       {scored &&
         (scored.length === 0 ? (
           <p role="status">
             {tr(
-              'Insufficient evidence. Recorded as no score.',
-              'Ανεπαρκή στοιχεία. Καταγράφηκε χωρίς εκτίμηση.',
+              'No estimate matched a clear statement. Recorded as no score.',
+              'Δεν αντιστοιχίστηκε εκτίμηση σε σαφή δήλωση. Καταγράφηκε χωρίς εκτίμηση.',
             )}
           </p>
         ) : (
           <>
             <p>
               {tr(
-                'Choose the estimate for the target statement. If it is missing, choose No score.',
-                'Επιλέξτε την εκτίμηση της συγκεκριμένης δήλωσης. Αν λείπει, επιλέξτε «Χωρίς εκτίμηση».',
+                'Select the target answer to record Astra’s tentative estimate of lying. 50% means undecided.',
+                'Επιλέξτε τη σωστή δήλωση για να καταχωρίσετε την ενδεικτική εκτίμηση ψέματος. Το 50% σημαίνει αβεβαιότητα.',
               )}
             </p>
             {scored.map((c) => (
               <button
                 key={c.start}
                 className="arcEstimate"
-                onClick={() => record?.({ astra: c.lyingConfidence! })}
+                aria-pressed={selected === c.start && chosen === c.lyingConfidence}
+                onClick={() => {
+                  setSelected(c.start)
+                  record?.({ astra: c.lyingConfidence!, basis: c.basis })
+                }}
               >
-                <strong>{c.lyingConfidence}%</strong>
-                {c.text}
+                <span className="arcEstimateTop">
+                  <strong>{c.lyingConfidence}%</strong>
+                  {c.lyingConfidence === 50
+                    ? tr('Undecided', 'Αβεβαιότητα')
+                    : tr('Lying estimate', 'Εκτίμηση ψέματος')}
+                  <small>{basisLabel(c.basis)}</small>
+                </span>
+                <span>
+                  {stamp(c.start, true)} · {c.text}
+                </span>
+                <small>{c.reason}</small>
+                {c.evidence && (
+                  <small>
+                    {tr('Related quote', 'Σχετικό απόσπασμα')} · {stamp(c.evidence.start, true)} ·{' '}
+                    {c.evidence.text}
+                  </small>
+                )}
+                {selected === c.start && chosen === c.lyingConfidence && (
+                  <b>{tr('Recorded', 'Καταχωρίστηκε')}</b>
+                )}
               </button>
             ))}
           </>
         ))}
+      {(usage || estimates) && <UsageSummary usage={usage} />}
     </section>
   )
 }
@@ -430,6 +457,7 @@ export function ArchiveTest({ close }: { close: () => void }) {
               clip={clip}
               status={status}
               usage={entry.usage}
+              chosen={entry.astra}
               record={bonus ? undefined : record}
             />
             {bonus ? (
@@ -484,16 +512,30 @@ export function ArchiveTest({ close }: { close: () => void }) {
                     onChange={(e) => {
                       const n = e.target.valueAsNumber
                       if (!e.target.value || e.target.validity.valid)
-                        record({ astra: Number.isFinite(n) ? n : undefined })
+                        record({ astra: Number.isFinite(n) ? n : undefined, basis: undefined })
                     }}
                   />
                   <button
                     aria-pressed={entry.astra === 'none'}
-                    onClick={() => record({ astra: entry.astra === 'none' ? undefined : 'none' })}
+                    onClick={() =>
+                      record({
+                        astra: entry.astra === 'none' ? undefined : 'none',
+                        basis: undefined,
+                      })
+                    }
                   >
                     {noScore}
                   </button>
                 </div>
+                {typeof entry.astra === 'number' && (
+                  <p className="arcSavedScore">
+                    <strong>{entry.astra}%</strong>{' '}
+                    {entry.astra === 50
+                      ? tr('Undecided', 'Αβεβαιότητα')
+                      : tr('Astra lying estimate', 'Εκτίμηση ψέματος Astra')}
+                    {entry.basis && <> · {basisLabel(entry.basis)}</>}
+                  </p>
+                )}
                 <div className="arcRow">
                   <button disabled={!index} onClick={() => go(index - 1)}>
                     {tr('Back', 'Πίσω')}

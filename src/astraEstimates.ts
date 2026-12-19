@@ -3,6 +3,7 @@ import type { Caption } from './metrics.ts'
 export type AstraEstimate = Caption & {
   lyingConfidence: number | null
   reason: string
+  basis?: 'statement' | 'linked' | 'repeated'
   evidence?: Caption
 }
 
@@ -39,25 +40,44 @@ export function alignEstimates(raw: unknown, captions: Caption[]): AstraEstimate
     const p = x.lyingConfidence
     const proof = find(x.evidenceTime, x.evidenceQuote)
     const repeated = out.has(line)
-    const supported =
+    const valid =
       !repeated &&
-      proof &&
-      proof !== line &&
       !overlaps(line) &&
-      !overlaps(proof) &&
       normalize(x.quote) === normalize(line.text) &&
-      normalize(x.evidenceQuote) === normalize(proof.text) &&
       reason &&
       Number.isInteger(p) &&
       p >= 0 &&
-      p <= 100 &&
-      normalize(proof.text) !== normalize(line.text)
-    out.set(
-      line,
-      supported
-        ? { ...line, lyingConfidence: p, reason, evidence: { ...proof } }
-        : { ...line, lyingConfidence: null, reason: !repeated && p === null ? reason : '' },
-    )
+      p <= 100
+    // Require an explicit single-statement assessment. A broken reference must
+    // never silently become an independent estimate.
+    const single = x.basis === 'statement' && x.evidenceTime === null && x.evidenceQuote === ''
+    // The same short answer can occur at two distinct, unambiguous times.
+    // Keep the context but explicitly mark repetition on these new-format reviews.
+    const sameWords = proof && normalize(proof.text) === normalize(line.text)
+    const linked =
+      (x.basis === 'linked' || x.basis === undefined) &&
+      proof &&
+      proof !== line &&
+      !overlaps(proof) &&
+      normalize(x.evidenceQuote) === normalize(proof.text) &&
+      (!sameWords || x.basis === 'linked')
+    if (valid && single) {
+      out.set(line, { ...line, lyingConfidence: p, reason, basis: 'statement' })
+    } else if (valid && linked && proof) {
+      out.set(line, {
+        ...line,
+        lyingConfidence: p,
+        reason,
+        basis: sameWords ? 'repeated' : 'linked',
+        evidence: { ...proof },
+      })
+    } else {
+      out.set(line, {
+        ...line,
+        lyingConfidence: null,
+        reason: !repeated && p === null ? reason : '',
+      })
+    }
   }
   return [...out.values()].sort((a, b) => a.start - b.start)
 }

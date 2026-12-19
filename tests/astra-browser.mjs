@@ -26,7 +26,8 @@ const captions = [
 const estimates = captions.map(({ start, text }, i) => ({
   start,
   quote: text,
-  lyingConfidence: [74, null, 150][i],
+  lyingConfidence: [74, 50, 150][i],
+  basis: i === 0 ? 'linked' : 'statement',
   reason:
     i === 0
       ? el
@@ -124,12 +125,16 @@ try {
   assert.match(await panel.locator('.usageDetail').innerText(), /gpt-6.3-astra/)
   assert.match(await panel.locator('.usageDetail').innerText(), /96/)
   assert.equal(await page.locator('.speechReview, .modelSwitch, .changes').count(), 0)
-  assert.deepEqual(await panel.locator('.astraScore strong').allTextContents(), ['74%'])
+  assert.deepEqual(await panel.locator('.astraScore strong').allTextContents(), ['74%', '50%'])
   assert.equal(await panel.locator('article').count(), 3)
+  const single = panel.locator('article').nth(1)
+  assert.match(await single.locator('.astraScore').innerText(), /Undecided|Αβεβαιότητα/)
   assert.equal(
-    await panel.locator('article').nth(1).locator('.astraScore').innerText(),
-    el ? 'Ανεπαρκή στοιχεία' : 'Insufficient evidence',
+    await single.locator('.astraBasis').textContent(),
+    el ? 'Μόνο η δήλωση' : 'Statement only',
   )
+  assert.equal(await single.locator('.astraEvidence').count(), 0)
+  assert.equal(await panel.locator('article').nth(2).locator('.astraScore strong').count(), 0)
   assert((await panel.innerText()).includes(captions[2].text))
   const capture = async (name) => {
     if (process.env.SNAP)
@@ -168,9 +173,11 @@ try {
   assert.equal(before.status, 'reviewed')
   assert.deepEqual(
     before.statements.map((s) => s.lyingConfidence),
-    [74, null, null],
+    [74, 50, null],
   )
   assert.deepEqual(before.statements[0].evidence, captions[2])
+  assert.equal(before.statements[1].basis, 'statement')
+  assert.equal(before.statements[1].evidence, undefined)
   await page.locator('.factHeader button').click()
   await page.locator('.tools button').first().click()
   await page.locator('.lines input').first().fill('Changed transcript.')

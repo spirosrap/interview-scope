@@ -26,7 +26,16 @@ for (const fails of [false, true]) {
         const schema = data.text.format.schema
         assert(schema.required.includes('estimates'))
         const item = schema.properties.estimates.items
-        assert.deepEqual(item.properties.lyingConfidence.type, ['integer', 'null'])
+        assert.deepEqual(item.properties.lyingConfidence, {
+          type: 'integer',
+          minimum: 0,
+          maximum: 100,
+        })
+        assert.deepEqual(item.properties.basis.enum, ['statement', 'linked'])
+        assert(item.required.includes('basis'))
+        assert.match(data.instructions, /A second quote is optional/)
+        assert.match(data.instructions, /Exactly 50 means/)
+        assert.match(data.instructions, /Do not manufacture a difference/)
         assert(item.required.includes('evidenceQuote') && item.required.includes('evidenceTime'))
         assert.match(data.instructions, /lyingConfidence/)
         assert.match(data.instructions, /Never derive a percentage from appearance/)

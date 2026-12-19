@@ -134,3 +134,22 @@ test('Usage survives an abstention, strips extra data and cannot be forged by a 
   assert.equal(score(sheet).astra.calls, 2)
   assert.match(sheetCsv(sheet, false), /"max","10","7","4","17"/)
 })
+
+test('Archive preserves score basis, neutral scores and an old unscored entry without inventing values', () => {
+  const { sheet } = restoreSheet(
+    JSON.stringify({
+      sheet: {
+        'clip-01': { astra: 50, basis: 'statement' },
+        'clip-02': { astra: 'none', basis: 'linked' },
+        'clip-03': { astra: 81, basis: 'linked' },
+        'clip-04': { astra: 67, basis: 'invalid' },
+      },
+    }),
+  )
+  assert.deepEqual(sheet['clip-01'], { astra: 50, basis: 'statement' })
+  assert.deepEqual(sheet['clip-02'], { astra: 'none' })
+  assert.equal(sheet['clip-04'].basis, undefined)
+  assert.equal(score(sheet).astra.calls, 2)
+  assert.match(sheetCsv(sheet, false), /"50","unsure","statement"/)
+  assert.match(sheetCsv(sheet, false), /"81","contradicted","linked"/)
+})

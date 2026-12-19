@@ -6,11 +6,19 @@ import { UsageSummary } from './AstraControls'
 import type { AstraUsage } from './astraUsage'
 import './astraPanel.css'
 
-const unknown = tr('Insufficient evidence', 'Ανεπαρκή στοιχεία')
+const unknown = tr('No matched estimate', 'Χωρίς αντιστοίχιση')
 export function astraLive(item: AstraEstimate) {
-  return item.lyingConfidence === null
-    ? unknown
-    : tr('Lying estimate ', 'Εκτίμηση ψέματος ') + item.lyingConfidence + '%'
+  const p = item.lyingConfidence
+  if (p === null) return unknown
+  if (p === 50) return tr('50% · Undecided', '50% · Αβεβαιότητα')
+  return tr('Lying estimate ', 'Εκτίμηση ψέματος ') + p + '%'
+}
+
+export function basisLabel(basis: AstraEstimate['basis']) {
+  if (basis === 'repeated') return tr('Repeated wording', 'Ίδια διατύπωση')
+  return basis === 'linked'
+    ? tr('Related quote', 'Σχετικό απόσπασμα')
+    : tr('Statement only', 'Μόνο η δήλωση')
 }
 
 export function AstraPanel({
@@ -47,14 +55,14 @@ export function AstraPanel({
         <span>{tr('Experimental', 'Πειραματικό')}</span>
         {!edited && items.length > 0 && (
           <b>
-            {total}/{items.length} {tr('with evidence', 'με στοιχεία')}
+            {total}/{items.length} {tr('scored', 'με εκτίμηση')}
           </b>
         )}
       </div>
       <p>
         {tr(
-          'The percentage shows how confident Astra says it is that the speaker knowingly made a false claim. Its accuracy is unknown. Check both quotes. Facial expressions alone are insufficient.',
-          'Το ποσοστό δείχνει πόσο βέβαιο δηλώνει το Astra ότι ο ομιλητής είπε εν γνώσει του κάτι ψευδές. Η ακρίβεια είναι άγνωστη. Ακούστε και τα δύο αποσπάσματα. Οι εκφράσεις του προσώπου από μόνες τους δεν αρκούν.',
+          'Astra estimates the chance that the speaker knowingly said something false. 50% means undecided. A single statement can receive a tentative estimate. These percentages are uncalibrated.',
+          'Το Astra εκτιμά την πιθανότητα να είπε ο ομιλητής εν γνώσει του κάτι ψευδές. Το 50% σημαίνει αβεβαιότητα. Αρκεί μία δήλωση για μια ενδεικτική εκτίμηση. Τα ποσοστά δεν έχουν βαθμονομηθεί.',
         )}
       </p>
       <UsageSummary usage={usage} />
@@ -67,7 +75,6 @@ export function AstraPanel({
         </p>
       ) : !items.length ? (
         <p className="astraMissing">
-          {unknown} ·{' '}
           {tr(
             'No assessment could be matched to a spoken statement.',
             'Δεν βρέθηκε εκτίμηση που να αντιστοιχεί σε δήλωση του βίντεο.',
@@ -83,19 +90,28 @@ export function AstraPanel({
                 ) : (
                   <>
                     <strong>{a.lyingConfidence}%</strong>
-                    <span>{tr('Astra estimate', 'Εκτίμηση Astra')}</span>
-                    <div>
+                    <span>
+                      {a.lyingConfidence === 50
+                        ? tr('Undecided', 'Αβεβαιότητα')
+                        : tr('Lying estimate', 'Εκτίμηση ψέματος')}
+                    </span>
+                    <div aria-hidden="true">
                       <i style={{ width: a.lyingConfidence + '%' }} />
                     </div>
                   </>
                 )}
               </div>
               <div>
+                {a.lyingConfidence !== null && (
+                  <span className="astraBasis" data-basis={a.basis}>
+                    {basisLabel(a.basis)}
+                  </span>
+                )}
                 {timeButton(a)}
                 {a.reason && <p>{a.reason}</p>}
                 {a.evidence && (
                   <div className="astraEvidence">
-                    <b>{tr('Supporting quote', 'Σχετικό απόσπασμα')}</b>
+                    <b>{tr('Replay context', 'Ακούστε τα συμφραζόμενα')}</b>
                     {timeButton(a.evidence)}
                   </div>
                 )}

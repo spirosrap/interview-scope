@@ -31,6 +31,7 @@ const estimates = [
     start: captions[3].start,
     quote: lines[3],
     lyingConfidence: 74,
+    basis: 'linked',
     reason:
       'Ο ομιλητής λέει αργότερα ότι γνώριζε ήδη την απάντηση. Ίσως αναφέρεται σε άλλη ερώτηση.',
     evidenceTime: captions[6].start,
@@ -39,8 +40,9 @@ const estimates = [
   {
     start: captions[4].start,
     quote: lines[4],
-    lyingConfidence: null,
-    reason: 'Δεν υπάρχει άλλο απόσπασμα που να δείχνει τι είδε ο ομιλητής.',
+    lyingConfidence: 50,
+    basis: 'statement',
+    reason: 'Ο ομιλητής περιγράφει μια παρατήρηση, αλλά το βίντεο δεν δείχνει τι είδε στο τηλεσκόπιο.',
     evidenceTime: null,
     evidenceQuote: '',
   },
@@ -186,7 +188,7 @@ try {
       assert.equal(await page.locator('.modelSwitch').count(), 0)
       await page.locator('input[type=file]').setInputFiles(video)
       await page.locator('.analyze').click()
-      await page.locator('.astraScore strong').waitFor({ timeout: 90000 })
+      await page.locator('.astraScore strong').nth(1).waitFor({ timeout: 90000 })
       assert.equal(await page.locator('.speechReview').count(), 0)
       await page.locator('#claim-5').waitFor()
       await page.locator('.astraRows button').first().click()

@@ -12,9 +12,11 @@ Review a video in Greek or English. Paste an X or YouTube link, or open a file. 
 
 ## What Astra can tell you
 
-With an API key configured, **GPT-6.3 Astra** opens by default. One clip is enough. Astra looks for evidence in the recording that the speaker knowingly made a false statement. Click the percentage to replay the original statement and the supporting quote. If the evidence is missing or ambiguous, the player can show **Insufficient evidence**.
+With an API key configured, **GPT-6.3 Astra** opens by default. It gives a tentative percentage for each clearly audible factual statement, including a short answer on its own. Click the Astra badge to find the current statement. Click a timestamp to replay the exact words and read why Astra chose that number.
 
-Astra reports its own confidence. Its accuracy is unknown. A contradiction, factual error or facial movement cannot establish intent. The app keeps web fact-checks separate and leaves the overall truthfulness verdict inconclusive.
+**50% means undecided.** The percentage expresses Astra’s uncalibrated estimate of deliberate falsehood. A low estimate cannot establish honesty. Facial expressions, identity and external fact-checks are excluded from the estimate. If no statement can be matched reliably, the app leaves the percentage blank. The overall verdict remains inconclusive.
+
+In a [12-clip test](https://github.com/spirosrap/interview-scope-research/blob/main/ASTRA_ESTIMATE.md), all 12 target answers received percentages. Six were neutral and six were below 50%. None of the six contradicted statements scored above 50%. This version improves the availability of estimates. The test provides no evidence that it can reliably detect lies.
 
 ### Reasoning and API usage
 
@@ -68,9 +70,9 @@ When a key is configured, automatic checks start enabled unless you previously s
 
 ### Replay the evidence
 
-Each estimate has a timestamp and a reason. The second example has insufficient evidence. Correcting the transcript clears the estimates without making another upload.
+The first example links two quotes. The second uses one statement and shows a neutral 50%. Correcting the transcript clears the estimates without making another upload.
 
-![Astra statement estimates in Greek with a linked quote and an abstention](docs/screenshots/astra-el.png)
+![Astra statement estimates in Greek with a linked quote and a neutral single-statement estimate](docs/screenshots/astra-el.png)
 
 ### Check public claims
 

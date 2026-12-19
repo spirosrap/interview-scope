@@ -351,8 +351,8 @@ export function Upload({
               </b>
               <small>
                 {tr(
-                  'Start with one clip. Astra looks for evidence that the speaker knowingly said something false. It gives an experimental percentage with replayable quotes or reports insufficient evidence.',
-                  'Αρκεί ένα βίντεο. Το Astra αναζητά στοιχεία ότι ο ομιλητής είπε εν γνώσει του κάτι ψευδές. Εμφανίζει πειραματικό ποσοστό με σχετικά αποσπάσματα ή την ένδειξη «Ανεπαρκή στοιχεία».',
+                  'One clear answer is enough for a tentative estimate. Astra uses the words and context. A second quote is optional. 50% means undecided.',
+                  'Αρκεί μία σαφής απάντηση για μια ενδεικτική εκτίμηση. Το Astra εξετάζει τα λόγια και τα συμφραζόμενα. Δεν απαιτείται δεύτερο απόσπασμα. Το 50% σημαίνει αβεβαιότητα.',
                 )}
               </small>
             </div>

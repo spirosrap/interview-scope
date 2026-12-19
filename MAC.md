@@ -68,9 +68,13 @@ The speech installer builds [whisper.cpp](https://github.com/ggml-org/whisper.cp
 
 ## Astra estimates
 
-Use **GPT-6.3 Astra** with one clip and no reference statements to include experimental estimates in the same paid upload. Use the Astra badge to find the current statement. Play the statement and the supporting quote to check the context. The percentage is Astra's own uncalibrated confidence that the speaker knowingly made a false statement. It cannot measure accuracy or establish intent. Facial expressions alone do not qualify. A missing quote, mismatched time, ambiguous evidence or missing knowledge of the speaker's intent should leave the statement unscored. V3 and web checks are independent. Editing captions clears estimates without a new upload. The JSON export records them under `astraAssessment`.
+Use the Astra badge to jump to the current answer. The percentage is Astra’s tentative estimate that the speaker knowingly made a false statement. **50% means undecided.** The estimates are uncalibrated. Facial expressions, V3 and web checks do not set the percentage.
 
-**Ελληνικά** — Επιλέξτε **GPT-6.3 Astra** πριν την ανάλυση. Το βίντεο και ο ήχος αποστέλλονται στην OpenAI με χρέωση. Πατήστε στην ένδειξη Astra και ακούστε τη δήλωση και το σχετικό απόσπασμα. Το ποσοστό δείχνει πόσο βέβαιο δηλώνει το Astra ότι ο ομιλητής είπε εν γνώσει του κάτι ψευδές. Δεν αποτελεί μέτρηση ακρίβειας ή απόδειξη πρόθεσης. Οι εκφράσεις του προσώπου από μόνες τους δεν αρκούν. Η αλλαγή της μεταγραφής διαγράφει τις εκτιμήσεις χωρίς νέα αποστολή.
+- **Statement only** uses the available words and context without a second citation.
+- **Related quote** links another timestamp. **Repeated wording** marks identical words at different times. Repetition alone cannot confirm an answer.
+- **No matched estimate** indicates there was no usable match to the transcript. Editing the transcript clears the assessments. JSON exports include the score, basis and reason under `astraAssessment.statements`.
+
+**Ελληνικά** — Πατήστε την ένδειξη Astra για να δείτε τη δήλωση, την εκτίμηση και την αιτιολόγηση. Το ποσοστό εκφράζει την εκτίμηση του Astra ότι ο ομιλητής είπε εν γνώσει του κάτι ψευδές. Το **50% σημαίνει αβεβαιότητα**. Αρκεί μία σαφής δήλωση. Αν υπάρχει δεύτερο σχετικό απόσπασμα, μπορείτε να το ακούσετε. Η ίδια διατύπωση σε άλλη χρονική στιγμή δεν αποτελεί ανεξάρτητη επιβεβαίωση. Η αλλαγή της μεταγραφής διαγράφει τις εκτιμήσεις χωρίς νέα αποστολή. Τα ποσοστά δεν αποδεικνύουν πρόθεση.
 
 ## V3 for individual statements
 
