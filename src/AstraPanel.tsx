@@ -2,6 +2,8 @@ import { Play, Sparkles } from 'lucide-react'
 import { tr } from './i18n'
 import { stamp, type Caption } from './metrics'
 import type { AstraEstimate } from './astraEstimates'
+import { UsageSummary } from './AstraControls'
+import type { AstraUsage } from './astraUsage'
 import './astraPanel.css'
 
 const unknown = tr('Insufficient evidence', 'Ανεπαρκή στοιχεία')
@@ -12,11 +14,13 @@ export function astraLive(item: AstraEstimate) {
 }
 
 export function AstraPanel({
+  usage,
   items,
   active,
   edited,
   replay,
 }: {
+  usage?: AstraUsage
   items: AstraEstimate[]
   active?: AstraEstimate
   edited: boolean
@@ -53,6 +57,7 @@ export function AstraPanel({
           'Το ποσοστό δείχνει πόσο βέβαιο δηλώνει το Astra ότι ο ομιλητής είπε εν γνώσει του κάτι ψευδές. Η ακρίβεια είναι άγνωστη. Ακούστε και τα δύο αποσπάσματα. Οι εκφράσεις του προσώπου από μόνες τους δεν αρκούν.',
         )}
       </p>
+      <UsageSummary usage={usage} />
       {edited ? (
         <p role="status">
           {tr(

@@ -17,6 +17,8 @@ import {
   type Entry,
   type Sheet,
 } from './archive'
+import { EffortPicker, UsageSummary, useEffort } from './AstraControls'
+import type { AstraUsage } from './astraUsage'
 import './archive.css'
 
 const key = 'scope-archive-v1'
@@ -153,13 +155,16 @@ function Results({
 
 function Excerpt({
   clip,
+  usage,
   status,
   record,
 }: {
   clip: Clip
+  usage?: AstraUsage
   status?: Status
   record?: (e: Entry) => void
 }) {
+  const [effort, setEffort] = useEffort()
   const [file, setFile] = useState<File>()
   const [url, setUrl] = useState('')
   const [progress, setProgress] = useState('')
@@ -186,7 +191,7 @@ function Excerpt({
       } else if (file && record) {
         setProgress(tr('Astra is reviewing…', 'Ανάλυση με Astra…'))
         // Same default prompt as an ordinary review. Never include the catalog or run web checks.
-        const result = await serverReview(file, '', task.signal)
+        const result = await serverReview(file, '', task.signal, effort)
         if (task.signal.aborted) return
         const end = (clip.endMs - clip.startMs) / 1000
         const captions = result.captions.filter(
@@ -199,7 +204,10 @@ function Excerpt({
         )
         const matches = alignEstimates(result.estimates, captions)
         setEstimates(matches)
-        if (!matches.some((m) => m.lyingConfidence !== null)) record({ astra: 'none' })
+        record({
+          usage: result.usage,
+          astra: matches.some((m) => m.lyingConfidence !== null) ? undefined : 'none',
+        })
       }
     } catch (e) {
       if (!task.signal.aborted)
@@ -260,12 +268,14 @@ function Excerpt({
               'Το Astra στέλνει το απόσπασμα με ήχο στην OpenAI. Ο έλεγχος πηγών παραμένει ανενεργός στη δοκιμή.',
             )}
           </p>
+          <EffortPicker value={effort} onChange={setEffort} />
           <button className="arcPaid" onClick={() => run('astra')}>
             <Sparkles size={16} />
             {tr('Analyze with Astra · Paid upload', 'Ανάλυση με Astra · Με χρέωση')}
           </button>
         </>
       )}
+      {(usage || estimates) && <UsageSummary usage={usage} />}
       {scored &&
         (scored.length === 0 ? (
           <p role="status">
@@ -419,6 +429,7 @@ export function ArchiveTest({ close }: { close: () => void }) {
               key={clip.id}
               clip={clip}
               status={status}
+              usage={entry.usage}
               record={bonus ? undefined : record}
             />
             {bonus ? (

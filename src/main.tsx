@@ -480,7 +480,7 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
     else expand(true)
   }
   function exportReport() {
-    const { url, astraEstimates, ...data } = review
+    const { url, astraEstimates, astraUsage, ...data } = review
     const link = document.createElement('a')
     link.href = URL.createObjectURL(
       new Blob(
@@ -493,7 +493,8 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
               ...(hasAstra
                 ? {
                     astraAssessment: {
-                      model: 'gpt-6.3-astra',
+                      model: astraUsage?.model ?? 'gpt-6.3-astra',
+                      usage: astraUsage,
                       status: astraEdited
                         ? 'cleared_after_edit'
                         : estimates.some((a) => a.lyingConfidence !== null)
@@ -858,6 +859,7 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
       </div>
       {hasAstra && (
         <AstraPanel
+          usage={review.astraUsage}
           items={estimates}
           edited={astraEdited}
           active={activeEstimate}

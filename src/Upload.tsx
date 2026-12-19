@@ -18,6 +18,7 @@ import { getStatus, analyze, type Mode, type Language, type Status } from './ana
 import { tr, greek } from './i18n'
 import { parseLink, clockText } from './link'
 import { importClip, linkErrors } from './importClip'
+import { EffortPicker, useEffort } from './AstraControls'
 import type { Review } from './metrics'
 
 export function Upload({
@@ -34,6 +35,7 @@ export function Upload({
   reset?: () => void
 }) {
   const [status, setStatus] = useState<Status>()
+  const [effort, setEffort] = useEffort()
   const [preferV3, setV3] = useState(true)
   const v3 = !!status?.behavior && preferV3
   const [choice, setMode] = useState<Mode>()
@@ -99,6 +101,7 @@ export function Upload({
         job.signal,
         setProgress,
         language,
+        effort,
       )
       if (job.signal.aborted) {
         URL.revokeObjectURL(result.url)
@@ -316,6 +319,7 @@ export function Upload({
             </button>
           ))}
         </div>
+        {mode === 'Astra' && <EffortPicker value={effort} onChange={setEffort} />}
         <p>
           {mode === 'Astra'
             ? tr(

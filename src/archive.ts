@@ -1,10 +1,11 @@
+import { readUsage, type AstraUsage } from './astraUsage.ts'
 import catalog from '../benchmark/clips.json' with { type: 'json' }
 
 export const trials = catalog.filter((c) => c.id.startsWith('clip-'))
 export const extras = catalog.filter((c) => c.id.startsWith('extra-'))
 export type Clip = (typeof catalog)[number]
 export type Call = 'supported' | 'contradicted' | 'unsure'
-export type Entry = { user?: Call; astra?: number | 'none' }
+export type Entry = { user?: Call; astra?: number | 'none'; usage?: AstraUsage }
 export type Sheet = Record<string, Entry>
 
 export function original(clip: Clip) {
@@ -22,6 +23,8 @@ export function restoreSheet(text: string | null) {
       if (saved?.current === clip.id) index = n
       const { user, astra } = saved?.sheet?.[clip.id] ?? {}
       const item: Entry = {}
+      const usage = readUsage(saved?.sheet?.[clip.id]?.usage)
+      if (usage) item.usage = usage
       if (['supported', 'contradicted', 'unsure'].includes(user)) item.user = user
       if (astra === 'none' || (Number.isFinite(astra) && astra >= 0 && astra <= 100))
         item.astra = astra
@@ -78,6 +81,11 @@ export function sheetCsv(sheet: Sheet, revealed: boolean) {
       'You',
       'Astra lying %',
       'Astra call',
+      'Last API effort',
+      'Input tokens',
+      'Output tokens',
+      'Reasoning tokens',
+      'Total tokens',
       'Video',
       ...(revealed ? ['Label', 'Explanation', 'Evidence'] : []),
     ],
@@ -92,6 +100,11 @@ export function sheetCsv(sheet: Sheet, revealed: boolean) {
         e.user ?? '',
         e.astra ?? '',
         astraCall(e.astra) ?? '',
+        e.usage?.effort ?? '',
+        e.usage?.input ?? '',
+        e.usage?.output ?? '',
+        e.usage?.reasoning ?? '',
+        e.usage?.total ?? '',
         original(c),
         ...(revealed ? [c.label, c.explanation, c.evidence] : []),
       ]

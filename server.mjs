@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { existsSync } from 'node:fs'
 import sirv from 'sirv'
 import { analyze } from './astra.mjs'
+import { defaultEffort, isEffort } from './src/astraUsage.ts'
 import { verify } from './verify.mjs'
 import { getClip, linksReady } from './links.mjs'
 import { behaviorReady, behaviorScan } from './behavior-worker.mjs'
@@ -65,6 +66,8 @@ const server = createServer(async (req, res) => {
   if (req.headers.origin !== 'http://' + req.headers.host || req.headers['x-scope'] !== name)
     return send(403, { error: 'origin' })
   if (['check', 'astra'].includes(name) && !key) return send(503, { error: 'key' })
+  const effort = req.headers['x-astra-effort'] ?? defaultEffort
+  if (name === 'astra' && !isEffort(effort)) return send(400, { error: 'Invalid reasoning effort' })
   if (busy.has(name)) return send(429, { error: 'busy' })
   const type = req.headers['content-type']
   if (!types.includes(type)) return send(415, { error: 'type' })
@@ -118,7 +121,7 @@ const server = createServer(async (req, res) => {
       return send(200, { claims, checkedAt: new Date().toISOString() })
     }
     const question = decodeURIComponent(req.headers['x-question'] || '').slice(0, 300)
-    send(200, await analyze(key, new Blob(data, { type }), question, signal, fetch, lang))
+    send(200, await analyze(key, new Blob(data, { type }), question, signal, fetch, lang, effort))
   } catch (err) {
     if (name === 'rank')
       return send(err instanceof SyntaxError ? 400 : 503, { error: 'rank' })

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { demoUsage } from './synthetic-usage.mjs'
 import { makeVideo } from './synthetic-video.mjs'
 const root = process.env.APP || 'http://127.0.0.1:52390'
 const dir = mkdtempSync(join(tmpdir(), 'archive-test-'))
@@ -52,6 +53,7 @@ try {
     }
     if (url.pathname === '/api/analyze') {
       paid.push(req.headers()['x-question'])
+      assert.equal(req.headers()['x-astra-effort'], 'high')
       const captions = [
         { start: 1, end: 2, text: 'Example.' },
         { start: 3, end: 4, text: 'Support.' },
@@ -69,7 +71,9 @@ try {
                 evidenceQuote: 'Support.',
               },
             ]
-      return route.fulfill({ json: { captions, estimates, summary: 'Test only', cues: [] } })
+      return route.fulfill({
+        json: { captions, estimates, usage: demoUsage('high'), summary: 'Test only', cues: [] },
+      })
     }
     if (url.pathname.startsWith('/api/')) {
       errors.push(url.pathname)
@@ -119,7 +123,13 @@ try {
     await p.waitForSelector('.arcMedia video')
     await p.waitForFunction(() => document.querySelector('video')?.readyState >= 2)
     assert.equal(paid.length, n - 1)
+    if (n === 1) await p.selectOption('.effortPicker select', 'high')
+    assert.equal(await p.inputValue('.effortPicker select'), 'high')
     await p.click('.arcPaid')
+    await p.waitForSelector('.astraUsage summary')
+    assert.match(await p.locator('.astraUsage summary').textContent(), /High/)
+    await p.click('.astraUsage summary')
+    assert.match(await p.locator('.usageDetail').textContent(), /96/)
     if (n === 1)
       await p.waitForSelector(
         '.arcChoices button:last-child[aria-pressed=true]:has-text("No score")',

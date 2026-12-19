@@ -20,6 +20,12 @@ Choose **Try the archive test** on the start screen to open [the 15 examples](be
 
 Στην τοπική λειτουργία, κάτω από το βίντεο, πατήστε **Μεταβολή σημάτων** για τον τύπο και τις πηγές. Στο **Μόνο πρόσωπο** η ένδειξη είναι η μεσαία από τρεις μετρήσεις. Στο **Πρόσωπο + τόνος** είναι ο μέσος όρος των δύο μεσαίων μετρήσεων. Όταν ο τόνος δεν μετριέται, η συνολική ένδειξη μένει κενή σε αυτή τη λειτουργία. Η **Προσομοίωση** εμφανίζει φανταστικά ποσοστά «Αλήθεια» και «Ψέμα» μόνο για οπτική επίδειξη. Η ένδειξη σβήνει όταν δεν εντοπίζεται πρόσωπο. Ο έλεγχος πηγών αφορά συγκεκριμένους ισχυρισμούς. Οι παύσεις, η φωνή και οι κινήσεις του προσώπου δεν αρκούν για να διαπιστώσουμε αν κάποιος λέει ψέματα.
 
+## Astra reasoning and usage · Συλλογισμός και χρήση
+
+Select the reasoning level under **GPT-6.3 Astra**, or after loading an archive excerpt. Medium is the default. The choice is saved locally. Max can take several minutes. Open **Astra usage** to check which effort the API reported, token totals and media reads. The report includes these counts even when Astra has insufficient evidence. The archive keeps the last successful usage record per scored clip. Web checks are separate.
+
+Επιλέξτε **Επίπεδο συλλογισμού Astra** πριν από την ανάλυση. Η προεπιλογή είναι **Μεσαίο**. Η εφαρμογή θυμάται την επιλογή σας στη συσκευή. Το **Μέγιστο** μπορεί να χρειαστεί αρκετά λεπτά και περισσότερα token. Ανοίξτε τη **Χρήση Astra** για να δείτε το επίπεδο που ανέφερε το API, τα token, τα καρέ και την ένδειξη ήχου. Τα token συλλογισμού περιλαμβάνονται στην έξοδο. Τα στοιχεία του ελέγχου πηγών υπολογίζονται χωριστά.
+
 ## Paste a link
 
 Paste a public X post or YouTube video in the URL field. For paid actions, Return focuses the analysis button. Check your choices and activate the button to proceed. YouTube timestamps set **Start** automatically. To review a different section, set **Start** and **Length** in seconds, mm:ss or h:mm:ss, then use the analysis button. The default is up to five minutes from the start you selected. The review clock starts at zero. The source and start offset appear in the report export. The local file option still accepts recordings up to five minutes and 100 MiB.

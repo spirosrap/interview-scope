@@ -1,6 +1,7 @@
 // Reproducible screenshots of the real UI. The video contains synthetic sound
 // and a waveform only. No requests to a video site or a paid service are allowed.
 import { chromium } from 'playwright'
+import { demoUsage } from './synthetic-usage.mjs'
 import { makeVideo } from './synthetic-video.mjs'
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -111,6 +112,7 @@ try {
             json: {
               captions,
               estimates,
+              usage: demoUsage(),
               summary: 'Συνθετικό παράδειγμα',
               cues: [
                 {
@@ -200,6 +202,7 @@ try {
         path: join(dir, 'player-el.png'),
         clip: { x: 0, y: 0, width: 1180, height: Math.ceil(box.y + box.height + 12) },
       })
+      await page.locator('.astraUsage summary').click()
       await capture('.astraPanel', 'astra-el')
       await capture('.facts', 'checks-el')
       await page.goto(base)

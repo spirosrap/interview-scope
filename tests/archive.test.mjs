@@ -108,3 +108,29 @@ test('local results are validated and CSV omits the answer key until reveal', ()
   assert.ok(!csv.includes('Evidence') && !csv.includes(trials[0].evidence))
   assert.ok(sheetCsv(sheet, true).includes(trials[0].evidence))
 })
+
+test('Usage survives an abstention, strips extra data and cannot be forged by a manual score', () => {
+  const usage = {
+    model: 'gpt-6.3-astra',
+    requested: 'max',
+    effort: 'max',
+    input: 10,
+    output: 7,
+    reasoning: 4,
+    total: 17,
+  }
+  const { sheet } = restoreSheet(
+    JSON.stringify({
+      sheet: {
+        'clip-01': { astra: 'none', usage: { ...usage, id: 'private', raw: 'private' } },
+        'clip-02': { astra: 61, usage: { ...usage, total: 21 } },
+        'clip-03': { astra: 14, usage: { ...usage, model: '=untrusted' } },
+      },
+    }),
+  )
+  assert.deepEqual(sheet['clip-01'], { astra: 'none', usage })
+  assert.deepEqual(sheet['clip-02'], { astra: 61 })
+  assert.deepEqual(sheet['clip-03'], { astra: 14 })
+  assert.equal(score(sheet).astra.calls, 2)
+  assert.match(sheetCsv(sheet, false), /"max","10","7","4","17"/)
+})

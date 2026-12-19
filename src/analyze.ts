@@ -1,3 +1,4 @@
+import { defaultEffort, readUsage, type Effort, type AstraUsage } from './astraUsage'
 import { alignEstimates } from './astraEstimates'
 import { buildReference } from './change'
 import { tr, ui } from './i18n'
@@ -112,7 +113,9 @@ function waitFor(video: HTMLVideoElement, event: string, signal: AbortSignal): P
     signal.addEventListener('abort', fail, { once: true })
   })
 }
-export async function serverReview(file: File, question: string, signal: AbortSignal): Promise<Speech & {estimates?:unknown}> {
+export async function serverReview(
+  file: File, question: string, signal: AbortSignal, effort: Effort = defaultEffort,
+): Promise<Speech & { estimates?: unknown; usage?: AstraUsage }> {
   const response = await fetch('/api/analyze', {
     method: 'POST',
     signal,
@@ -120,6 +123,7 @@ export async function serverReview(file: File, question: string, signal: AbortSi
     headers: {
       'Content-Type': file.name.toLowerCase().endsWith('.webm') ? 'video/webm' : 'video/mp4',
       'X-Scope': 'astra',
+      'X-Astra-Effort': effort,
       'X-UI': ui,
       'X-Question': encodeURIComponent(question),
     },
@@ -132,7 +136,7 @@ export async function serverReview(file: File, question: string, signal: AbortSi
         'Η ανάλυση Astra απέτυχε. Ελέγξτε την πρόσβαση στο API ή δοκιμάστε τοπική ανάλυση.',
       ),
     )
-  return result
+  return { ...result, usage: readUsage(result.usage) }
 }
 export async function analyze(
   file: File,
@@ -141,6 +145,7 @@ export async function analyze(
   signal: AbortSignal,
   progress: (msg: string) => void,
   language: Language = 'auto',
+  effort: Effort = defaultEffort,
 ): Promise<Review> {
   if (!/\.(mp4|webm|mov)$/i.test(file.name) || file.size > 100 * 1024 * 1024)
     throw new Error(
@@ -235,7 +240,7 @@ export async function analyze(
     const changeReference = buildReference(frames, audio)
     if (engine === 'Astra') {
       progress(tr('Astra is reviewing the video and audio…', 'Το Astra αναλύει το βίντεο και τον ήχο…'))
-      const { summary, captions: rawCaptions, cues, estimates } = await serverReview(file, question, signal)
+      const { summary, captions: rawCaptions, cues, estimates, usage } = await serverReview(file, question, signal, effort)
       const captions = rawCaptions
         .filter((c) => Number.isFinite(c.start) && Number.isFinite(c.end) && c.start >= 0 && c.start < duration && c.end > c.start)
         .map(c=>({...c,end:Math.min(c.end,duration)}))
@@ -250,6 +255,7 @@ export async function analyze(
         changeReference,
         summary,
         captions,
+        astraUsage: usage,
         astraEstimates: alignEstimates(estimates, captions),
         cues: cues
           .filter((c) => c.time >= 0 && c.time < duration)

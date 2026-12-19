@@ -20,6 +20,7 @@ export type Review = Speech & {
   autoCheck?: boolean
   startV3?: boolean
   localModels?: { behavior: boolean; ranking: boolean }
+  astraUsage?: import('./astraUsage.ts').AstraUsage
   astraEstimates?: import('./astraEstimates.ts').AstraEstimate[]
 }
 export const pad = (n: number) => String(n).padStart(2, '0')

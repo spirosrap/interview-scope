@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { demoUsage } from './synthetic-usage.mjs'
 import { makeVideo } from './synthetic-video.mjs'
 const base = process.env.APP || 'http://127.0.0.1:52390'
 const lang = process.env.LOCALE || 'el'
@@ -70,7 +71,10 @@ try {
       })
     if (url.pathname === '/api/analyze') {
       calls.push(route.request().headers()['x-ui'])
-      return route.fulfill({ json: { summary: 'Synthetic test', captions, estimates, cues: [] } })
+      assert.equal(route.request().headers()['x-astra-effort'], 'max')
+      return route.fulfill({
+        json: { summary: 'Synthetic test', usage: demoUsage('max'), captions, estimates, cues: [] },
+      })
     }
     if (
       ['/api/link', '/api/check', '/api/behavior', '/api/rank', '/api/speech'].includes(
@@ -91,6 +95,19 @@ try {
   assert.equal(await page.locator('.modes button:last-child').getAttribute('aria-pressed'), 'true')
   assert.equal(await page.locator('.modelSwitch').count(), 0)
   assert.match(await page.locator('.analyze').innerText(), /Paid upload|Με χρέωση/)
+  const picker = page.locator('.effortPicker select')
+  assert.equal(await picker.inputValue(), 'medium')
+  assert.deepEqual(
+    await picker.locator('option').evaluateAll((options) => options.map((x) => x.value)),
+    ['low', 'medium', 'high', 'xhigh', 'max'],
+  )
+  await picker.selectOption('max')
+  await page.reload()
+  await picker.waitFor()
+  assert.equal(await picker.inputValue(), 'max')
+  await page.locator('.modes button').first().click()
+  assert.equal(await picker.count(), 0)
+  await page.locator('.modes button').last().click()
   const url = page.locator('input[type=url]')
   await url.fill('https://youtu.be/Example1234')
   await url.press('Enter')
@@ -102,6 +119,10 @@ try {
   await page.locator('input[type=file]').setInputFiles(video)
   await page.locator('.analyze').click()
   await panel.waitFor({ timeout: 60000 })
+  assert.match(await panel.locator('.astraUsage summary').innerText(), /Max|Μέγιστο/)
+  await panel.locator('.astraUsage summary').click()
+  assert.match(await panel.locator('.usageDetail').innerText(), /gpt-6.3-astra/)
+  assert.match(await panel.locator('.usageDetail').innerText(), /96/)
   assert.equal(await page.locator('.speechReview, .modelSwitch, .changes').count(), 0)
   assert.deepEqual(await panel.locator('.astraScore strong').allTextContents(), ['74%'])
   assert.equal(await panel.locator('article').count(), 3)
@@ -143,6 +164,7 @@ try {
   })
   await page.waitForFunction(() => document.querySelector('video').paused)
   const before = await exported()
+  assert.deepEqual(before.usage, demoUsage('max'))
   assert.equal(before.status, 'reviewed')
   assert.deepEqual(
     before.statements.map((s) => s.lyingConfidence),

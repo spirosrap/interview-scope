@@ -16,6 +16,14 @@ With an API key configured, **GPT-6.3 Astra** opens by default. One clip is enou
 
 Astra reports its own confidence. Its accuracy is unknown. A contradiction, factual error or facial movement cannot establish intent. The app keeps web fact-checks separate and leaves the overall truthfulness verdict inconclusive.
 
+### Reasoning and API usage
+
+Choose **Astra reasoning** before sending a video. The app remembers Low, Medium, High, Extra high or Max on this device. Medium is the default. Max can take several minutes and use substantially more tokens. Increasing effort cannot supply evidence missing from the clip.
+
+Open **Astra usage** under the player or in an archive review to check the model, reported effort and token counts. The total includes input and output. Cached tokens are part of input, and reasoning tokens are part of output. When available, the panel shows the number of frames returned across video reads, including repeats, and whether audio came back. No score can still cost tokens. An unavailable count is shown as a dash.
+
+The JSON report includes these figures in `astraAssessment.usage`. Web fact-checks run separately. For charges and any included usage, check [your organization’s API analytics](https://platform.openai.com/settings/organization/analytics/usage). Check your [organization's data-sharing preferences](https://platform.openai.com/settings/organization/data-controls/sharing) before uploading sensitive material.
+
 ## Quick start
 
 Use Node.js 22.18 or later and a browser with WebGL. The Mac launcher expects the checkout at the path below. Use a new directory for a fresh install.
