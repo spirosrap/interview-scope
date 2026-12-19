@@ -20,6 +20,12 @@ Choose **Try the archive test** on the start screen to open [the 15 examples](be
 
 Στην τοπική λειτουργία, κάτω από το βίντεο, πατήστε **Μεταβολή σημάτων** για τον τύπο και τις πηγές. Στο **Μόνο πρόσωπο** η ένδειξη είναι η μεσαία από τρεις μετρήσεις. Στο **Πρόσωπο + τόνος** είναι ο μέσος όρος των δύο μεσαίων μετρήσεων. Όταν ο τόνος δεν μετριέται, η συνολική ένδειξη μένει κενή σε αυτή τη λειτουργία. Η **Προσομοίωση** εμφανίζει φανταστικά ποσοστά «Αλήθεια» και «Ψέμα» μόνο για οπτική επίδειξη. Η ένδειξη σβήνει όταν δεν εντοπίζεται πρόσωπο. Ο έλεγχος πηγών αφορά συγκεκριμένους ισχυρισμούς. Οι παύσεις, η φωνή και οι κινήσεις του προσώπου δεν αρκούν για να διαπιστώσουμε αν κάποιος λέει ψέματα.
 
+## Astra V3 · Game comparison / Σύγκριση παιχνιδιού
+
+After reviewing a video, expand **Astra V3** below the player. Choose two labeled examples and then two answers from the same person, one true and one false in each pair. Select captions or enter seconds. The app uses FFmpeg to prepare the four excerpts in two orders. Comparison sends both edits to OpenAI for two paid High requests. The local adjustment adds no API requests. Both columns show the weight on A. A reversal or tie leaves the pair undecided. The [pilot](https://github.com/spirosrap/interview-scope-research/blob/main/ASTRA_V3.md) found no accuracy gain.
+
+Ανοίξτε το **Astra V3** κάτω από το πρόγραμμα αναπαραγωγής. Επιλέξτε δύο αρχικές δηλώσεις με γνωστό αποτέλεσμα και δύο μεταγενέστερες από το ίδιο άτομο. Κάθε ζεύγος πρέπει να περιέχει μία αλήθεια και ένα ψέμα στο παιχνίδι. Χρησιμοποιήστε τους υπότιτλους ή εισαγάγετε χρόνους σε δευτερόλεπτα. Η σύγκριση στέλνει τα τέσσερα αποσπάσματα στην OpenAI με δύο διαφορετικές σειρές και χρεώνει δύο αιτήματα High. Η προσαρμογή γίνεται τοπικά. Και οι δύο στήλες δείχνουν το ποσοστό της A. Ισοπαλία ή αλλαγή επιλογής σημαίνει ότι δεν υπάρχει απόφαση. Στη δοκιμή η ακρίβεια δεν βελτιώθηκε.
+
 ## Astra V2 · Experimental / Πειραματική
 
 On the video input screen choose **GPT-6.3 Astra → Review method → Astra V2 · Experimental**. The app sends one upload and makes up to four paid model requests for transcription, two opposing readings and a final review. A 50% estimate means undecided. Standard stays selected by default. V2 tied on ten of 12 new game pairs. The [experiment](https://github.com/spirosrap/interview-scope-research/blob/main/ASTRA_V2.md) tested pairs at High. It does not establish accuracy for individual interviews.

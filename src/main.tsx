@@ -1,3 +1,4 @@
+import { AstraPairs } from './AstraPairs'
 import { AstraPanel, astraLive } from './AstraPanel'
 import {
   SpeechReview,
@@ -866,6 +867,7 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
           replay={replaySpeech}
         />
       )}
+      {review.url.startsWith('blob:') && <AstraPairs key={review.url} review={review} replay={replaySpeech} />}
       {localScores && (
         <SpeechReview
           {...speechReview}

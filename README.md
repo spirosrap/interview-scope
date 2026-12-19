@@ -18,6 +18,12 @@ With an API key configured, **GPT-6.3 Astra** opens by default. It gives a tenta
 
 In a [12-clip test](https://github.com/spirosrap/interview-scope-research/blob/main/ASTRA_ESTIMATE.md), all 12 target answers received percentages. Six were neutral and six were below 50%. None of the six contradicted statements scored above 50%. This version improves the availability of estimates. The test provides no evidence that it can reliably detect lies.
 
+### Compare two game answers with Astra V3
+
+Open a review and expand **Astra V3 · Compare two game answers** below the player. Use **On device** for the initial review if you want to send only selected excerpts. Choose four chronological clips of one player. Mark which of the first two examples was false in the game. The two later statements must include exactly one designated false answer. Check each cut with Play. Exclude the reveal itself.
+
+**Compare High and V3** makes two paid High requests, reversing the targets for the second. Both columns show the relative weight on A. Expand each order to inspect the quotes, explanation, usage and local adjustment. The [pilot](https://github.com/spirosrap/interview-scope-research/blob/main/ASTRA_V3.md) found no increase in correct decisions. The paired experiment is separate from the local V3 model and individual interview estimates.
+
 ### Optional Astra V2 review
 
 On the upload screen, choose **GPT-6.3 Astra → Review method → Astra V2 · Experimental**. One upload uses up to four paid model requests. Astra transcribes the clip, gives two independent readings of the words, then weighs both arguments. Open a statement to see the reasoning, a detail to check and an alternative explanation. Expressions and vocal delivery are for replay only. Web fact-checking remains separate.

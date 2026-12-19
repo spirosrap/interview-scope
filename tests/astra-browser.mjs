@@ -72,6 +72,16 @@ try {
           offline: true,
         },
       })
+    if (url.pathname === '/api/pair') {
+      const selection = JSON.parse(route.request().headers()['x-selection'])
+      assert.equal(selection.ref, 0)
+      assert.deepEqual(selection.windows, [[1,3],[4,6],[7,10],[11,15]])
+      assert.equal(selection.lang, el ? 'Greek' : 'English')
+      const order = {quoteA:'A',quoteB:'B',explanation:'Synthetic',usage:{total:215},deleted:true,available:true}
+      return route.fulfill({json:{high:'flip',v3:'A',orders:[
+        {...order,high:52,v3:54,points:2},{...order,high:51,v3:49,points:-2},
+      ]}})
+    }
     if (url.pathname === '/api/analyze') {
       assert.equal(route.request().headers()['x-astra-version'], v2 ? 'v2' : undefined)
       if (v2) estimates[0].review = {support:'Consistent',challenge:'Unclear',alternative:'Error',checkable:'Time'}
@@ -154,6 +164,20 @@ try {
       await panel.screenshot({ path: process.env.SNAP + '/astra-' + lang + name + '.png' })
   }
   await capture('')
+  const pair = page.locator('.astraPairs')
+  await pair.locator('summary').first().click()
+  assert(await pair.locator('.pairRun').isDisabled())
+  await pair.locator('.pairSettings select').last().selectOption('0')
+  for (let j=0;j<3;j++) await pair.locator('.pairCut select').nth(j).selectOption(String(j))
+  await pair.locator('input').nth(6).fill('9')
+  await pair.locator('input').nth(7).fill('15')
+  assert(await pair.locator('.pairRun').isDisabled())
+  await pair.locator('input').nth(6).fill('11')
+  await pair.locator('.pairRun').click({timeout:5000})
+  await pair.locator('.pairResult').waitFor({timeout:5000})
+  const result = await pair.locator('tbody tr').last().locator('td').allTextContents()
+  assert.deepEqual(result.slice(0,3),['Astra V3','54%','51%'])
+  if (process.env.SNAP) await pair.screenshot({path:process.env.SNAP+'/pairs-'+lang+'.png'})
   for (const width of [810, 390, 1250]) {
     await page.setViewportSize({ width, height: 820 })
     assert(
@@ -165,6 +189,7 @@ try {
       ),
     )
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    assert(await pair.evaluate(n=>n.scrollWidth <= n.clientWidth+1))
     if (width === 390) await capture('-narrow')
   }
   await panel.locator('button').first().click()

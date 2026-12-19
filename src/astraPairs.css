@@ -1,0 +1,22 @@
+.astraPairs {order:1;min-width:0;margin-top:16px;border-radius:12px;padding:16px 20px;color:#e1f4ff;background:#0a1a2a;border:1px solid #285268;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.astraPairs summary{cursor:pointer;font-size:15px;color:#72ebda;font-weight:600}
+.astraPairs summary small{display:inline-block;margin-inline-start:10px;color:#b6cce0;font-weight:400}
+.astraPairs p{color:#bdd3e3;margin:12px 0}
+.astraPairs fieldset{border:0;min-width:0;margin:0;padding:0}
+.astraPairs .pairSettings,.astraPairs .pairCut{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.astraPairs .pairCut{grid-template-columns:88px minmax(0,1fr) 108px 108px 96px;align-items:center;margin-top:9px}
+.astraPairs label{min-width:0}
+.astraPairs select,.astraPairs input,.astraPairs button{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;color:#def0fa;background:#071422;border-radius:7px;border:1px solid #2f536a;font:inherit;padding:8px;min-height:40px}
+.astraPairs button{cursor:pointer;color:#70f3e4}
+.astraPairs button:disabled{opacity:.58;cursor:default}
+.astraPairs .pairRun{background:#6ae3df;color:#052635;font-weight:650;border:none;width:auto;padding-inline:18px}
+.astraPairs table{width:100%;table-layout:fixed;font-size:14px}
+.astraPairs td,.astraPairs th{padding:7px 4px;border-bottom:1px solid #264358;text-align:left}
+.astraPairs .pairResult summary{font-size:14px;padding:6px 0}
+@media(max-width:820px){
+  .astraPairs{padding:14px 12px}
+  .astraPairs .pairSettings{grid-template-columns:minmax(0,1fr)}
+  .astraPairs .pairCut{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}
+  .astraPairs .pairCut select{grid-column:span 2}
+  .astraPairs td,.astraPairs th{font-size:12px;padding:6px 2px}
+}

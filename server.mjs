@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import { existsSync } from 'node:fs'
 import sirv from 'sirv'
+import { compare } from './astraPair.mjs'
 import { analyze } from './astra.mjs'
 import { defaultEffort, isEffort } from './src/astraUsage.ts'
 import { verify } from './verify.mjs'
@@ -27,6 +28,7 @@ const routes = {
   '/api/behavior': ['behavior', 101 * 1024 * 1024, ['application/octet-stream']],
   '/api/rank': ['rank', 512 * 1024, ['application/json']],
   '/api/link': ['link', 8192, ['application/json']],
+  '/api/pair': ['pair', 100 * 1024 * 1024, ['video/mp4', 'video/webm']],
   '/api/analyze': ['astra', 100 * 1024 * 1024, ['video/mp4', 'video/webm']],
   '/api/speech': ['speech', 32000 * 301, ['application/octet-stream']],
   '/api/check': ['check', 128 * 1024, ['application/json']],
@@ -54,6 +56,7 @@ const server = createServer(async (req, res) => {
   if (req.url === '/api/status')
     return send(200, {
       astra: !!key,
+      pair: !!key && existsSync('/opt/homebrew/bin/ffmpeg'),
       behavior: behaviorReady(),
       ranking: (await speechModel.start()) ? 'v7_size' : null,
       links: linksReady,
@@ -65,7 +68,7 @@ const server = createServer(async (req, res) => {
   const [name, limit, types] = route
   if (req.headers.origin !== 'http://' + req.headers.host || req.headers['x-scope'] !== name)
     return send(403, { error: 'origin' })
-  if (['check', 'astra'].includes(name) && !key) return send(503, { error: 'key' })
+  if (['check', 'astra', 'pair'].includes(name) && !key) return send(503, { error: 'key' })
   const version = req.headers['x-astra-version'] ?? 'standard'
   if (name === 'astra' && !['standard', 'v2'].includes(version))
     return send(400, { error: 'Invalid Astra version' })
@@ -80,7 +83,7 @@ const server = createServer(async (req, res) => {
   res.on('close', () => controller.abort())
   const signal = AbortSignal.any([
     controller.signal,
-    AbortSignal.timeout(name === 'check' ? 120000 : name === 'astra' && version === 'v2' ? 900000 : 300000),
+    AbortSignal.timeout(name === 'check' ? 120000 : (name === 'pair' || name === 'astra' && version === 'v2') ? 900000 : 300000),
   ])
   try {
     const data = []
@@ -115,6 +118,10 @@ const server = createServer(async (req, res) => {
         'X-Source': encodeURIComponent(JSON.stringify(source)),
       })
       return res.end(bytes)
+    }
+    if (name === 'pair') {
+      const options = JSON.parse(req.headers['x-selection'] || 'null')
+      return send(200, await compare(key, Buffer.concat(data), options, signal))
     }
     if (name === 'speech')
       return send(200, await transcribe(Buffer.concat(data), req.headers['x-language'], signal))
