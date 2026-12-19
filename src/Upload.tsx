@@ -10,6 +10,8 @@ import {
   Globe2,
   Languages,
   Link2,
+  Library,
+  ChevronRight,
   X,
 } from 'lucide-react'
 import { getStatus, analyze, type Mode, type Language, type Status } from './analyze'
@@ -23,7 +25,9 @@ export function Upload({
   initial,
   reset,
   welcome,
+  openArchive,
 }: {
+  openArchive?: () => void
   done: (r: Review) => void
   welcome?: boolean
   initial?: File
@@ -140,6 +144,14 @@ export function Upload({
           </button>
         )}
       </div>
+      {openArchive && !hasLink && !file && (
+        <button className="archiveEntry" type="button" onClick={openArchive}>
+          <Library size={18} />
+          <span>{tr('Try the archive test', 'Δοκιμή με βίντεο αρχείου')}</span>
+          <small>{tr('15 clips', '15 βίντεο')}</small>
+          <ChevronRight size={16} />
+        </button>
+      )}
       <fieldset disabled={!status || !!progress}>
         <div className="sourceChoice">
           <div className={'linkEntry ' + (hasLink ? 'filled' : '')}>

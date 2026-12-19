@@ -4,6 +4,8 @@ Review a video in Greek or English. Paste an X or YouTube link, or open a file. 
 
 **This is the Mac app and web player.** The [research repository](https://github.com/spirosrap/interview-scope-research) contains the experiments and accuracy results. [Οδηγίες στα ελληνικά](MAC.md#έναρξη) · [Mac installation](MAC.md#installation) · [Screenshots](#screenshots)
 
+**[Try 15 archive clips](benchmark/README.md)** · Watch the originals without a key. Score 12 statements from six speakers, including Nixon and Clinton, then explore three extra clips.
+
 ![Greek player with a waveform, captions, pitch gauge and two replayable excerpts in Astra](docs/screenshots/player-el.png)
 
 *These screenshots use generated sound, fictional captions and simulated responses. The percentages illustrate the interface. No person was evaluated.*
@@ -30,6 +32,14 @@ Open [127.0.0.1:5173](http://127.0.0.1:5173). The first install retrieves the fa
 - [Set up the Mac launcher, Greek Whisper transcription and link imports](MAC.md#installation). The local Whisper installer and link tools are separate from `npm ci`.
 - To enable Astra or source checks, copy `.env.example` to `.env` if the file does not exist, add your own `OPENAI_API_KEY` locally and restart. Astra requires access to `gpt-6.3-astra` with video support. A configured key alone cannot confirm access or available credits.
 - Choose a clip up to five minutes and 100 MiB. Astra accepts MP4 and WebM. Local MOV playback depends on codec support. For a link, choose a start time and length. Use only material you have permission to process or share.
+
+## Try the archive test
+
+After starting the app, choose **Try the archive test** or open [the archive on the development server](http://127.0.0.1:5173/#archive). Record a call before revealing the sources. The scorecard saves choices in your browser, separates abstentions from mistakes and supports CSV export. With [link tools](MAC.md#installation), load individual excerpts without spending API credits. The optional Astra button sends only the selected recording with sound for a paid review. Automatic web checks stay off in the archive.
+
+[Clip list, scoring and sources](benchmark/README.md) · [Machine-readable catalog](benchmark/clips.json)
+
+![Archive test showing the 12 scored excerpts and a blank scorecard](docs/screenshots/archive-en.png)
 
 ## What leaves your device
 

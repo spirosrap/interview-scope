@@ -1,0 +1,230 @@
+.archiveEntry {
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+  gap: 9px;
+  border-radius: 10px;
+  border: 1px solid #28565d;
+  background: #0e2932;
+  color: var(--aqua);
+  padding: 11px 13px;
+  font-size: 14px;
+  margin: 0 0 14px;
+  text-align: left;
+}
+.archiveEntry:hover {
+  background: #123942;
+}
+.archiveEntry small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+main.archive {
+  max-width: 1030px;
+  padding: 30px 0 54px;
+  color: #ebf4fb;
+}
+.archive h1 {
+  font-size: clamp(26px, 4vw, 38px);
+  margin: 28px 0 2px;
+}
+.archive h2 {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+.archive h3 {
+  font-size: 16px;
+}
+.archive p,
+.archive small {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #b6ccda;
+}
+.archive p {
+  margin: 8px 0 15px;
+}
+.archive small,
+.archive > p.arcFoot,
+.archive > p:last-child {
+  font-size: 13px;
+  color: #9ab3c4;
+}
+.archive > p.arcFoot {
+  margin: 24px 0 0;
+}
+.arcRow,
+.arcChoices,
+.archive nav,
+.arcSteps {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.arcRow {
+  justify-content: space-between;
+}
+.archive button,
+.archive input {
+  padding: 10px 13px;
+  border-radius: 9px;
+  border: 1px solid #335366;
+  background: #091725;
+  font-size: 14px;
+  min-height: 40px;
+}
+.archive button:hover:not(:disabled),
+.archive button[aria-pressed='true'],
+.archive .arcPaid {
+  background: #0d3440;
+  border-color: #39b8bd;
+  color: var(--aqua);
+}
+.archive button.arcPrimary {
+  background: var(--aqua);
+  color: #062430;
+  border-color: transparent;
+  font-weight: 650;
+}
+.archive button.arcBack {
+  background: none;
+  border: 0;
+  padding-left: 0;
+  color: var(--aqua);
+}
+.arcSteps {
+  margin: 22px 0 16px;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+.arcSteps button {
+  flex: 1;
+  padding: 5px 0;
+  font: 14px var(--mono);
+  min-height: 34px;
+}
+.arcSteps button.arcDone {
+  background: #19423f;
+  color: var(--aqua);
+}
+.arcSteps button[aria-pressed='true'] {
+  box-shadow: 0 0 0 1px var(--aqua);
+}
+.arcGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(355px, 1fr);
+  gap: 16px;
+  margin: 16px 0;
+}
+.arcCard {
+  background: #0e1d2a;
+  border: 1px solid #284757;
+  border-radius: 16px;
+  padding: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.arcStage,
+.arcMedia video {
+  width: 100%;
+  height: clamp(240px, 28vw, 330px);
+  position: static;
+  display: block;
+  background: #050c12;
+  border-radius: 11px;
+}
+.arcStage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--aqua);
+  gap: 15px;
+  padding: 16px;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 0, #143849, #07131c);
+}
+.arcMedia .arcTimes {
+  margin-top: 12px;
+  font: 13px var(--mono);
+  color: var(--aqua);
+}
+.arcChoices {
+  margin-bottom: 21px;
+}
+.arcChoices button,
+.arcChoices input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 7px;
+  font-size: 13px;
+}
+.arcChoices button {
+  flex-basis: auto;
+}
+.arcChoices input {
+  flex-basis: 82px;
+}
+.arcEvidence strong,
+.arcEstimate strong {
+  color: var(--aqua);
+}
+.arcEstimate,
+.arcPaid {
+  width: 100%;
+  margin-top: 10px;
+  text-align: left;
+}
+.arcEstimate strong {
+  font: 600 16px var(--mono);
+}
+.arcAnswer {
+  margin-top: 14px;
+}
+.arcEvidence {
+  margin-top: 14px;
+}
+.arcEvidence a,
+.arcMedia a {
+  font-size: 14px;
+}
+.arcStat {
+  color: var(--aqua);
+  font-size: 32px;
+}
+.archive p[role='alert'] {
+  color: #ffc09e;
+}
+@media (max-width: 790px) {
+  .arcGrid {
+    grid-template-columns: 1fr;
+  }
+  .arcCard {
+    padding: 15px;
+  }
+  .arcStage,
+  .arcMedia video {
+    height: clamp(178px, 50vw, 310px);
+  }
+  .arcSteps {
+    gap: 3px;
+  }
+  .arcSteps button {
+    font-size: 12px;
+  }
+  .archive nav {
+    gap: 5px;
+  }
+  .archive nav button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .archiveEntry {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+  .archiveEntry small {
+    display: none;
+  }
+}

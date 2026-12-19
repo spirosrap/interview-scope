@@ -166,6 +166,17 @@ try {
       await page.locator('.clipRange input').last().fill('01:30')
       await page.locator('h1').click()
       await capture('main.welcome', 'import-en')
+      await page.locator('.clearLink').click()
+      await page.setViewportSize({ width: 1100, height: 820 })
+      await page.locator('.archiveEntry').click()
+      await page.locator('.arcStage button').waitFor()
+      await page.mouse.move(1, 1)
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({
+        fullPage: true,
+        animations: 'disabled',
+        path: join(dir, 'archive-en.png'),
+      })
     } else {
       await page.locator('h1').click()
       await capture('main.welcome', 'start-el')
@@ -202,7 +213,7 @@ try {
     await page.close()
   }
   assert.deepEqual(errors, [])
-  console.log('Captured six views with simulated data and no external requests.')
+  console.log('Captured seven views with simulated data and no external requests.')
 } finally {
   await browser.close()
   rmSync(tmp, { recursive: true, force: true })

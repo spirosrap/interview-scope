@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseLink } from './src/link.ts'
+import archive from './benchmark/clips.json' with { type: 'json' }
 
 const resolver = resolve('.local/link-tools/bin/yt-dlp')
 const ffmpeg = '/opt/homebrew/bin/ffmpeg'
@@ -16,6 +17,30 @@ const fail = (code) => {
   throw Object.assign(Error(code), { linkError: code })
 }
 export function validateRequest(input) {
+  // Only curated IDs can request fractional cuts and the fixed news banner crop.
+  // Pasted links retain the regular integer-second contract.
+  if (input?.archiveId !== undefined) {
+    const entry = archive.find((c) => c.id === input.archiveId)
+    if (!entry || Object.keys(input).length !== 1) fail('bad_link')
+    const link = parseLink('https://www.youtube.com/watch?v=' + entry.video)
+    if (!link || link.site !== 'YouTube') fail('bad_link')
+    const { startMs, endMs } = entry
+    if (
+      !Number.isSafeInteger(startMs) ||
+      !Number.isSafeInteger(endMs) ||
+      startMs < 0 ||
+      startMs > 999999000 ||
+      endMs - startMs < 1000 ||
+      endMs - startMs > 300000
+    )
+      fail('bad_range')
+    return {
+      ...link,
+      start: startMs / 1000,
+      length: (endMs - startMs) / 1000,
+      removeBanner: entry.removeBanner === true,
+    }
+  }
   const link = parseLink(input?.url)
   const { start, length } = input || {}
   if (!link) fail('bad_link')
@@ -210,7 +235,8 @@ export async function getClip(body, signal) {
         '-t',
         String(clip.length === 300 ? 299.92 : clip.length),
         '-vf',
-        "scale=w='min(iw,1440)':h='min(ih,1440)':force_original_aspect_ratio=decrease:force_divisible_by=2",
+        (clip.removeBanner ? 'crop=iw:trunc(ih*0.72/2)*2:0:0,' : '') +
+          "scale=w='min(iw,1440)':h='min(ih,1440)':force_original_aspect_ratio=decrease:force_divisible_by=2",
         '-fpsmax',
         '30',
         '-c:v',
@@ -265,7 +291,7 @@ export async function getClip(body, signal) {
     const url =
       clip.url +
       (clip.site === 'YouTube' && clip.start
-        ? '&t=' + clip.start + 's'
+        ? '&t=' + Math.floor(clip.start) + 's'
         : clip.item > 1
           ? '/video/' + clip.item
           : '')

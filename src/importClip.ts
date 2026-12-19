@@ -30,7 +30,10 @@ export const linkErrors: Record<string, string> = {
     'Choose a shorter clip to stay below 100 MB.',
     'Μειώστε τη διάρκεια για μέγεθος κάτω από 100 MB.',
   ),
-  range_end: tr('Start time is past the end of this video.', 'Η έναρξη είναι μετά το τέλος του βίντεο.'),
+  range_end: tr(
+    'Start time is past the end of this video.',
+    'Η έναρξη είναι μετά το τέλος του βίντεο.',
+  ),
   timeout: tr(
     'Import timed out. Try a shorter clip.',
     'Η εισαγωγή καθυστέρησε. Δοκιμάστε μικρότερο απόσπασμα.',
@@ -42,17 +45,37 @@ export const linkErrors: Record<string, string> = {
   busy: tr('Another link is loading. Please wait.', 'Εκτελείται ήδη εισαγωγή. Περιμένετε λίγο.'),
 }
 
-export async function importClip(url: string, offset: string, duration: string, signal: AbortSignal) {
+export async function importClip(
+  url: string,
+  offset: string,
+  duration: string,
+  signal: AbortSignal,
+) {
   const link = parseLink(url)
   if (!link) throw Error(linkErrors.bad_link)
   const start = seconds(offset.trim() || '0')
   const length = seconds(duration.trim() || '300')
-  if (!(start >= 0 && start <= 999999 && length >= 1 && length <= 300)) throw Error(linkErrors.bad_range)
+  if (!(start >= 0 && start <= 999999 && length >= 1 && length <= 300))
+    throw Error(linkErrors.bad_range)
+  return requestClip(
+    { url: link.url + (link.item > 1 ? '/video/' + link.item : ''), start, length },
+    signal,
+  )
+}
+
+export function importArchiveClip(archiveId: string, signal: AbortSignal) {
+  return requestClip({ archiveId }, signal)
+}
+
+async function requestClip(
+  input: { archiveId: string } | { url: string; start: number; length: number },
+  signal: AbortSignal,
+) {
   const res = await fetch('/api/link', {
     method: 'POST',
     signal,
     headers: { 'Content-Type': 'application/json', 'X-Scope': 'link' },
-    body: JSON.stringify({ url: link.url + (link.item > 1 ? '/video/' + link.item : ''), start, length }),
+    body: JSON.stringify(input),
   })
   if (!res.ok) {
     const data = await res.json().catch(() => ({}))

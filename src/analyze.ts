@@ -112,7 +112,7 @@ function waitFor(video: HTMLVideoElement, event: string, signal: AbortSignal): P
     signal.addEventListener('abort', fail, { once: true })
   })
 }
-async function serverReview(file: File, question: string, signal: AbortSignal): Promise<Speech & {estimates?:unknown}> {
+export async function serverReview(file: File, question: string, signal: AbortSignal): Promise<Speech & {estimates?:unknown}> {
   const response = await fetch('/api/analyze', {
     method: 'POST',
     signal,

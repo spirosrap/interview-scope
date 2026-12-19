@@ -2,6 +2,12 @@
 
 Open **Interview Scope** in your user Applications folder. The launcher starts a loopback server on port 52139 and loads the production build from `~/Projects/InterviewScope`. Keep this checkout in place. Closing the window stops the server. Export your work before starting a new review with **File → New review**.
 
+## Archive test · Δοκιμή με βίντεο αρχείου
+
+Choose **Try the archive test** on the start screen to open [the 15 examples](benchmark/README.md). Use **Load excerpt** after setting up the link tools. You can also follow each YouTube link and fill in the scorecard without an API key. The optional paid Astra action runs separately for each scored clip.
+
+Επιλέξτε **Δοκιμή με βίντεο αρχείου** στην αρχική οθόνη για τα [15 παραδείγματα](benchmark/README.md). Για την προβολή στο YouTube και τη βαθμολόγηση δεν χρειάζεται κλειδί API. Η προαιρετική ανάλυση με Astra χρεώνεται ανά βίντεο.
+
 ## Έναρξη
 
 1. Επικολλήστε έναν δημόσιο σύνδεσμο από το X ή το YouTube. Με τα πεδία **Έναρξη** και **Διάρκεια** επιλέξτε έως 5 λεπτά. Για παράδειγμα, με έναρξη `05:10` και διάρκεια `00:30` βλέπετε το απόσπασμα από το 5:10 έως το 5:40. Μπορείτε επίσης να σύρετε ένα αρχείο βίντεο έως 100 MiB στο παράθυρο.

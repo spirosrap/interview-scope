@@ -42,6 +42,7 @@ import { loadFace, track, drawCrop, drawOverlay, drawInset, type Face } from './
 import { example } from './example'
 import Timeline from './Timeline'
 import { Upload } from './Upload'
+import { ArchiveTest } from './ArchiveTest'
 import './style.css'
 import './scope.css'
 
@@ -148,13 +149,20 @@ const limit = tr(
 )
 function App() {
   const [review, setReview] = useState<Review | undefined>(example)
+  const [archive, setArchive] = useState(location.hash === '#archive')
+  function showArchive(open: boolean) {
+    const path = location.pathname + location.search
+    history.replaceState(null, '', open ? path + '#archive' : path)
+    setArchive(open)
+  }
+  if (archive) return <ArchiveTest close={() => showArchive(false)} />
   if (review) return <Player key={review.url} review={review} setReview={setReview} />
 
   return (
     <main className="welcome">
       <AppTitle />
       <section className="inner">
-        <Upload done={setReview} welcome />
+        <Upload done={setReview} welcome openArchive={() => showArchive(true)} />
       </section>
       <p>{limit}</p>
     </main>
