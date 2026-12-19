@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import { PitchDetector } from 'pitchy'
 
 export type Kind = 'eyes' | 'mouth' | 'tilt' | 'speech' | 'pitch'
@@ -6,12 +7,20 @@ export type Caption = { start: number; end: number; text: string }
 export type Scan = { time: number; tilt: number; opening: number; brow: number }
 export type Speech = { captions: Caption[]; cues: Cue[]; summary: string }
 export type Review = Speech & {
+  changeReference?: import('./change.ts').ChangeReference
+  browMedian?: number
+  source?: import('./link.ts').Source
   url: string
   name: string
   duration: number
   audio: Metrics
   engine: 'Local' | 'Astra'
   notes: string[]
+  language?: string
+  autoCheck?: boolean
+  startV3?: boolean
+  localModels?: { behavior: boolean; ranking: boolean }
+  astraEstimates?: import('./astraEstimates.ts').AstraEstimate[]
 }
 export const pad = (n: number) => String(n).padStart(2, '0')
 export function stamp(value: number, precise = false) {
@@ -86,14 +95,17 @@ export function repetitions(words: Caption[]) {
       cues.push({
         time: words[i].start,
         kind: 'speech',
-        title: 'Repeated ' + (size === 1 ? 'word' : 'phrase'),
+        title:
+          size === 1 ? tr('Repeated word', 'Επανάληψη λέξης') : tr('Repeated phrase', 'Επανάληψη φράσης'),
         quote: phrase,
-        detail:
+        detail: tr(
           '“' +
-          phrase +
-          '” appears ' +
-          (count === 2 ? 'twice' : count + ' times') +
-          ' in a row in the automatic transcript.',
+            phrase +
+            '” appears ' +
+            (count === 2 ? 'twice' : count + ' times') +
+            ' in a row in the automatic transcript.',
+          'Στη μεταγραφή το «' + phrase + '» εμφανίζεται ' + count + ' φορές στη σειρά.',
+        ),
       })
       i += size * count - 1
       break
@@ -105,9 +117,9 @@ export function observations(audio: Metrics, frames: Scan[], words: Caption[], d
   const options: Cue[] = repetitions(words).slice(0, 2)
   if (frames.length > 2) {
     for (const [key, min, title, kind] of [
-      ['brow', 0.07, 'Raised eyebrows', 'eyes'],
-      ['tilt', 3, 'Head tilt', 'tilt'],
-      ['opening', 0.045, 'Mouth movement', 'mouth'],
+      ['brow', 0.07, tr('Raised eyebrows', 'Ανύψωση φρυδιών'), 'eyes'],
+      ['tilt', 3, tr('Head tilt', 'Κλίση κεφαλιού'), 'tilt'],
+      ['opening', 0.045, tr('Mouth movement', 'Κίνηση στόματος'), 'mouth'],
     ] as const) {
       const base = median(frames.map((x) => x[key]))
       const score = (x: Scan) => (key === 'tilt' ? Math.abs(x.tilt - base) : x[key] - base)
@@ -116,11 +128,18 @@ export function observations(audio: Metrics, frames: Scan[], words: Caption[], d
       const value = (x: number) => (key === 'tilt' ? x.toFixed(1) + '°' : Math.round(x * 100) + '%')
       const detail =
         key === 'tilt'
-          ? 'The eye line tilts to ' + value(best.tilt) + ' from a median of ' + value(base) + '.'
-          : (key === 'brow' ? 'Brow lift' : 'Lip separation') +
-            ' reaches ' +
+          ? tr('The eye line tilts to ', 'Κλίση της γραμμής των ματιών ') +
+            value(best.tilt) +
+            tr(' from a median of ', ' με διάμεση τιμή ') +
+            value(base) +
+            '.'
+          : (key === 'brow' ? tr('Brow lift', 'Ύψος φρυδιών') : tr('Lip separation', 'Άνοιγμα χειλιών')) +
+            tr(' reaches ', ' έως ') +
             value(best[key]) +
-            ' of the eye distance, compared with a median of ' +
+            tr(
+              ' of the eye distance, compared with a median of ',
+              ' της απόστασης των ματιών, με διάμεση τιμή ',
+            ) +
             value(base) +
             '.'
       options.push({ kind, title, detail, time: best.time })
@@ -141,18 +160,25 @@ export function observations(audio: Metrics, frames: Scan[], words: Caption[], d
     if (peak > audio.base * 1.12)
       options.splice(1, 0, {
         kind: 'pitch',
-        title: 'Pitch rise',
+        title: tr('Pitch rise', 'Άνοδος τόνου'),
         time,
         detail:
-          'Pitch reaches about ' + peak + ' Hz here, above the clip median of ' + audio.base + ' Hz.',
+          tr('Pitch reaches about ', 'Η συχνότητα φτάνει τα ') +
+          peak +
+          tr(' Hz here, above the clip median of ', ' Hz με διάμεση τιμή ') +
+          audio.base +
+          ' Hz.',
       })
     for (const gap of audio.quiet.slice().sort((a, b) => b.end - b.start - (a.end - a.start))) {
       if (gap.start > 0.1 && gap.end < duration - 0.1)
         options.push({
           time: gap.start,
           kind: 'speech',
-          title: 'Quiet interval',
-          detail: 'The level stays below −40 dBFS for ' + (gap.end - gap.start).toFixed(2) + ' seconds.',
+          title: tr('Quiet interval', 'Παύση'),
+          detail:
+            tr('The level stays below −40 dBFS for ', 'Η ένταση μένει κάτω από −40 dBFS για ') +
+            (gap.end - gap.start).toFixed(2) +
+            tr(' seconds.', ' δευτερόλεπτα.'),
         })
     }
   }
@@ -166,4 +192,15 @@ export function observations(audio: Metrics, frames: Scan[], words: Caption[], d
     if (chosen.length === 5) break
   }
   return chosen.sort((a, b) => a.time - b.time)
+}
+
+// The vertical scale is relative to eye separation, so zoom alone has less effect.
+// The comparison is across frames in one clip. No person identification is attempted.
+export function browBaseline(frames: Scan[]) {
+  const heights = frames.map((x) => x.brow).filter((h) => Number.isFinite(h) && h > 0)
+  return heights.length >= 4 ? median(heights) : undefined
+}
+export function browDelta(current?: number, baseline?: number) {
+  if (!baseline || !current || !Number.isFinite(current)) return undefined
+  return Math.round(100 * (current / baseline - 1))
 }

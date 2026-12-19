@@ -41,3 +41,27 @@ playwright-report/
 /astra-review.json
 /src/audio.json
 interview-scope*.json
+
+# Local speech engine, installer and smoke tests
+/.local/
+
+# Local reference copies
+/References/*.pdf
+
+# Local ranking worker
+__pycache__/
+
+# Private studies, reference copies, feature caches and model parameters
+/research/
+/References/
+.ruff_cache/
+*.npz
+*.npy
+*.task
+*.srt
+*.vtt
+*.m4a
+*.mkv
+*.aac
+*.flac
+*.bin

@@ -1,64 +1,91 @@
 # Interview Scope
 
-Interview Scope lets you review an interview in your browser. It marks moments like a pause, a pitch change or a repeated phrase on a timeline. Click a marker to replay that part of the recording and check the observation against what the speaker said.
+Review a video in Greek or English. Paste an X or YouTube link, or open a file. Jump from a claim to the exact words, replay the surrounding audio, and export the transcript or a review with sources.
 
-**Can it tell if someone is lying?** The report always says **Inconclusive**. A change in delivery can have many explanations. The app provides no probability of lying and does not verify claims.
+**This is the Mac app and web player.** The [research repository](https://github.com/spirosrap/interview-scope-research) contains the experiments and accuracy results. [Οδηγίες στα ελληνικά](MAC.md#έναρξη) · [Mac installation](MAC.md#installation) · [Screenshots](#screenshots)
+
+![Greek player with a waveform, captions, pitch gauge and two replayable excerpts in Astra](docs/screenshots/player-el.png)
+
+*These screenshots use generated sound, fictional captions and simulated responses. The percentages illustrate the interface. No person was evaluated.*
+
+## What Astra can tell you
+
+With an API key configured, **GPT-6.3 Astra** opens by default. One clip is enough. Astra looks for evidence in the recording that the speaker knowingly made a false statement. Click the percentage to replay the original statement and the supporting quote. If the evidence is missing or ambiguous, the player can show **Insufficient evidence**.
+
+Astra reports its own confidence. Its accuracy is unknown. A contradiction, factual error or facial movement cannot establish intent. The app keeps web fact-checks separate and leaves the overall truthfulness verdict inconclusive.
 
 ## Quick start
 
-Install [Node.js](https://nodejs.org/) 22.18 or newer and use Chrome with WebGL enabled. You can try the app without an API key.
+Use Node.js 22.18 or later and a browser with WebGL. The Mac launcher expects the checkout at the path below. Use a new directory for a fresh install.
 
 ```sh
-git clone https://github.com/jimclydegm/LieDetectorAstra6.3.git
-cd LieDetectorAstra6.3
+git clone https://github.com/spirosrap/interview-scope.git "$HOME/Projects/InterviewScope"
+cd "$HOME/Projects/InterviewScope"
 npm ci
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173). The first install downloads about 43 MB of face and speech models and verifies their SHA-256 checksums. If a download fails, check your connection and run `npm run prepare` again.
+Open [127.0.0.1:5173](http://127.0.0.1:5173). The first install retrieves the face and English speech models and verifies their checksums. For a quick offline review, choose a local MP4, select **On device**, choose **English** for the fallback speech model and turn off automatic fact-checking.
 
-## Try a recording
+- [Set up the Mac launcher, Greek Whisper transcription and link imports](MAC.md#installation). The local Whisper installer and link tools are separate from `npm ci`.
+- To enable Astra or source checks, copy `.env.example` to `.env` if the file does not exist, add your own `OPENAI_API_KEY` locally and restart. Astra requires access to `gpt-6.3-astra` with video support. A configured key alone cannot confirm access or available credits.
+- Choose a clip up to five minutes and 100 MiB. Astra accepts MP4 and WebM. Local MOV playback depends on codec support. For a link, choose a start time and length. Use only material you have permission to process or share.
 
-1. Drop a video onto the page or click **Browse files**. Bring your own clip. The repository includes no interview footage or saved reports.
-2. Choose **On device** and click **Analyze video**. For a first test, try 20–30 seconds of one person speaking clearly with their face in view.
-3. Play the clip and select a timestamp to inspect the speaker’s delivery. Use **Play with close-ups** for a guided replay when cues are available.
-4. Click **Inconclusive** to open the report. You can download it as JSON. The export includes the captions and observations, so treat it as private if the recording is sensitive.
+## What leaves your device
 
-Clips can be up to **5 minutes and 100 MiB**. MP4 with H.264 video and AAC audio works well in Chrome. WebM is also supported. MOV works only on device and depends on browser codec support.
-
-## How analysis works
-
-| Mode | What it does | Where the video goes |
+| Action | Data sent | Cost |
 | --- | --- | --- |
-| **On device** | MediaPipe samples facial movements. Pitchy measures voice pitch. Vosk generates English captions, which the app checks for repeated words. | The recording stays in your browser. No API charges apply. |
-| **GPT-6.3 Astra** | The server requests a summary, timestamped captions and up to five observations using the recording and your optional interview question. The browser still measures audio and tracks the face during playback. | The local server sends the video and question to OpenAI. Each new analysis uses your API project’s credits. Replaying a completed review makes no new API request. |
+| Open a local file with **On device** and online checks off | Audio and video stay on your computer. | No API usage |
+| Import a public link | The local importer contacts the video platform. It uses temporary files and does not read browser cookies. | No AI API usage for importing |
+| Select **Analyze with Astra** | The server sends the clip including audio and the optional question to OpenAI. It requests file deletion after analysis and sets a one-hour file expiry. | Paid API request |
+| Enable **Automatic fact-check** | The transcript goes to OpenAI for web searches covering up to five claims. This switch is independent of Astra. | Separate paid API usage |
 
-The pitch gauge compares the current voice pitch with the median pitch of voiced segments in the same clip. The app flags quiet intervals of at least 250 milliseconds. Multiple speakers, music and edits can distort these measurements. Check captions and quotes against the recording before citing them.
+When a key is configured, automatic checks start enabled unless you previously switched them off. Check both settings before starting. Keep the server on loopback. Other local processes may reach it. The app has no user authentication or spending limit.
 
-## Optional Astra setup
+## Screenshots
 
-Use this mode only with footage you have permission to share. Your API project needs access to `gpt-6.3-astra` and the `video_read` tool.
+| Ελληνικά · Open a local clip | English · Choose an excerpt from a link |
+| --- | --- |
+| ![Greek upload screen with Astra selected](docs/screenshots/start-el.png) | ![English link import with a start offset and duration](docs/screenshots/import-en.png) |
 
-1. Stop the server. If you don't already have a `.env` file, copy the template with `cp .env.example .env`.
-2. Open `.env` in a local editor. Put your own key after `OPENAI_API_KEY=` and save the file. Keep the key out of `.env.example`, browser code and Git.
-3. Run `npm run dev` again. Choose **GPT-6.3 Astra**, select an MP4 or WebM file, and optionally enter the interview question. Check the selected mode before clicking **Analyze video**. Astra is selected by default when the server has a key.
+### Replay the evidence
 
-If Astra is disabled, check [the server status](http://localhost:5173/api/status). The `astra` field only indicates whether a key is configured. It cannot confirm model access or available credit.
+Each estimate has a timestamp and a reason. The second example has insufficient evidence. Correcting the transcript clears the estimates without making another upload.
 
-The Node server uploads the clip via the Files API and calls the Responses API with `store: false`. It requests deletion of the uploaded file after success or failure and sets a one-hour file expiry as a fallback. See [astra.mjs](astra.mjs) for the request and cleanup logic.
+![Astra statement estimates in Greek with a linked quote and an abstention](docs/screenshots/astra-el.png)
 
-The server listens on the loopback interface for personal use. Keep it local. It has no user authentication or per-user spending controls.
+### Check public claims
+
+Click a timestamp to hear the claim, or open a source to inspect it. Save subtitles as SRT and the report as JSON. Both can contain sensitive information.
+
+![Greek claim checks showing two example astronomy statements and links to sources](docs/screenshots/checks-el.png)
+
+<details>
+<summary>Optional local experiments · V3, V5 and V7</summary>
+
+These run only in **On device** mode with the corresponding research assets installed. Astra runs independently. The public checkout includes the worker code and UI. It excludes private recordings, feature tables and fitted parameters, so these controls stay hidden on a fresh install.
+
+V3 compares later statements with the same speaker’s first three usable statements. V7 is for a two-truths-and-a-lie game. Three earlier statements provide a baseline for typical duration and word count. The method ranks a second set of three. Its assumption of one false statement per round does not apply to an ordinary interview.
+
+![Local V3 panel with fictional Greek captions and simulated game scores](docs/screenshots/v3-el.png)
+
+[How the local models work](MAC.md#v3-for-individual-statements) · [Results on later speakers](https://github.com/spirosrap/interview-scope-research/blob/main/V3_FOLLOWUP.md)
+
+</details>
 
 ## Development
 
-- `npm test` runs the signal-processing tests and checks the Astra request and cleanup logic with mocked API responses.
-- `node tests/browser.mjs` runs Playwright checks against the running app using installed Chrome. Set `TEST_VIDEO` to a local video path to exercise on-device analysis and JSON export. The test blocks Astra requests.
-- `npm run build` type-checks the source and builds the app. Stop the development server and run `npm start` to serve the build locally.
+`npm test` runs the local tests. Model-specific tests skip when private assets are absent. Use `npm run build` followed by `npm start` to serve a production build.
 
-The React interface lives in [src/main.tsx](src/main.tsx). [src/analyze.ts](src/analyze.ts) coordinates the two analysis modes, [src/metrics.ts](src/metrics.ts) computes the audio metrics and observations, and [server.mjs](server.mjs) handles local API requests.
+With the app running locally, FFmpeg and a compatible Chromium browser installed, regenerate the examples with the following commands. Set `BROWSER` to a local Chromium executable if needed. The screenshot script intercepts all analysis calls, generates a temporary test clip and blocks external requests.
+
+```sh
+npx playwright install chromium
+APP=http://127.0.0.1:5173 node tests/screenshots.mjs
+```
 
 ## Credits and license
 
-The interface was inspired by [Kōda’s demo](https://x.com/aimikoda/status/2131560823101546625). [prepare.mjs](prepare.mjs) installs the [MediaPipe Face Landmarker](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task) and [Vosk small English 0.15](https://alphacephei.com/vosk/models) from Alpha Cephei. The UI uses Lucide icons and Inter and IBM Plex Mono via Fontsource.
+This edition builds on [jimclydegm’s Interview Scope](https://github.com/jimclydegm/LieDetectorAstra6.3), inspired by [Kōda’s demo](https://x.com/aimikoda/status/2131560823101546625). It adds a Swift WebKit launcher, bilingual controls, link imports, local transcription, source checks, statement review and optional research workers. The code is available under [Apache 2.0](LICENSE). See [NOTICE](NOTICE) for changes and attribution.
 
-The source code is available under the [Apache License 2.0](LICENSE). Third-party models, fonts and libraries retain their own licenses.
+The player uses MediaPipe, Pitchy, Vosk, Lucide, Inter and IBM Plex Mono. Optional components include whisper.cpp, yt-dlp, FFmpeg and Deno. Third-party models, tools, libraries and fonts retain their respective licenses.

@@ -7,7 +7,7 @@ for (const fails of [false, true]) {
     'Astra uses hosted video and requests deletion on ' + (fails ? 'failure' : 'success'),
     async () => {
       const calls = []
-      const expected = { summary: 'Example', cues: [], captions: [] }
+      const expected = { summary: 'Example', cues: [], captions: [], estimates: [] }
       const mock = async (url, options) => {
         const { method, body } = options
         calls.push([url, method])
@@ -22,6 +22,13 @@ for (const fails of [false, true]) {
         assert.equal(data.tools[0].type, 'video_read')
         assert.equal(data.model, 'gpt-6.3-astra')
         assert.equal(data.store, false)
+        const schema = data.text.format.schema
+        assert(schema.required.includes('estimates'))
+        const item = schema.properties.estimates.items
+        assert.deepEqual(item.properties.lyingConfidence.type, ['integer', 'null'])
+        assert(item.required.includes('evidenceQuote') && item.required.includes('evidenceTime'))
+        assert.match(data.instructions, /lyingConfidence/)
+        assert.match(data.instructions, /Never derive a percentage from appearance/)
         if (fails) return new Response(null, { status: 401 })
         return Response.json({
           output: [{ content: [{ type: 'output_text', text: JSON.stringify(expected) }] }],

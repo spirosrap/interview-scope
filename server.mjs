@@ -2,66 +2,146 @@ import { createServer } from 'node:http'
 import { existsSync } from 'node:fs'
 import sirv from 'sirv'
 import { analyze } from './astra.mjs'
+import { verify } from './verify.mjs'
+import { getClip, linksReady } from './links.mjs'
+import { behaviorReady, behaviorScan } from './behavior-worker.mjs'
+import { speechWorker } from './rank-worker.mjs'
+import { hasWhisper, transcribe } from './speech.mjs'
 
 if (existsSync('.env')) process.loadEnvFile()
 const port = Number(process.env.PORT || 5173)
 const prod = process.argv.includes('--production')
 const key = process.env.OPENAI_API_KEY
-const web = prod
-  ? sirv('dist', { single: true })
-  : (
-      await (
-        await import('vite')
-      ).createServer({
-        server: { middlewareMode: true, hmr: { port: port + 1 } },
-        worker: { format: 'es' },
-      })
-    ).middlewares
-let busy = false
-const limit = 100 * 1024 * 1024
+const webRoot = prod ? 'dist/ui' : 'public'
+const devServer = prod
+  ? null
+  : await (await import('vite')).createServer({
+      server: { middlewareMode: true, hmr: { host: '127.0.0.1', port: port + 1 } },
+      worker: { format: 'es' },
+    })
+const web = devServer?.middlewares ?? sirv(webRoot, { single: true })
+const speechModel = speechWorker()
+void speechModel.start()
+const routes = {
+  '/api/behavior': ['behavior', 101 * 1024 * 1024, ['application/octet-stream']],
+  '/api/rank': ['rank', 512 * 1024, ['application/json']],
+  '/api/link': ['link', 8192, ['application/json']],
+  '/api/analyze': ['astra', 100 * 1024 * 1024, ['video/mp4', 'video/webm']],
+  '/api/speech': ['speech', 32000 * 301, ['application/octet-stream']],
+  '/api/check': ['check', 128 * 1024, ['application/json']],
+}
+const busy = new Map()
 const server = createServer(async (req, res) => {
-  if (!req.url.startsWith('/api/')) return web(req, res)
   const send = (status, object) => {
+    if (res.destroyed) return
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
     res.end(JSON.stringify(object))
   }
+  res.setHeader('X-Frame-Options', 'DENY')
+  res.setHeader('Referrer-Policy', 'no-referrer')
+  res.setHeader('X-Content-Type-Options', 'nosniff')
   if (!['localhost:' + port, '127.0.0.1:' + port].includes(req.headers.host))
-    return send(403, { error: 'Use localhost.' })
+    return send(403, { error: 'localhost' })
+  if (!req.url.startsWith('/api/')) {
+    if (prod)
+      res.setHeader(
+        'Content-Security-Policy',
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'",
+      )
+    return web(req, res)
+  }
   if (req.url === '/api/status')
     return send(200, {
       astra: !!key,
-      offline: existsSync((prod ? 'dist' : 'public') + '/speech/vosk.tar.gz'),
+      behavior: behaviorReady(),
+      ranking: (await speechModel.start()) ? 'v7_size' : null,
+      links: linksReady,
+      whisper: hasWhisper,
+      offline: existsSync(webRoot + '/speech/vosk.tar.gz'),
     })
-  if (req.url !== '/api/analyze' || req.method !== 'POST')
-    return send(404, { error: 'Unknown endpoint.' })
-  if (req.headers.origin !== 'http://' + req.headers.host || req.headers['x-scope'] !== 'astra')
-    return send(403, { error: 'Local requests only.' })
-  if (!key) return send(503, { error: 'Set OPENAI_API_KEY in .env and restart to enable Astra.' })
-  if (busy) return send(429, { error: 'Wait for the current analysis to finish.' })
+  const route = routes[req.url]
+  if (!route || req.method !== 'POST') return send(404, { error: 'unknown' })
+  const [name, limit, types] = route
+  if (req.headers.origin !== 'http://' + req.headers.host || req.headers['x-scope'] !== name)
+    return send(403, { error: 'origin' })
+  if (['check', 'astra'].includes(name) && !key) return send(503, { error: 'key' })
+  if (busy.has(name)) return send(429, { error: 'busy' })
   const type = req.headers['content-type']
-  if (!['video/mp4', 'video/webm'].includes(type)) return send(415, { error: 'Choose MP4 or WebM.' })
-  if (!(Number(req.headers['content-length']) <= limit))
-    return send(413, { error: 'Choose a file up to 100 MB.' })
-  busy = true
+  if (!types.includes(type)) return send(415, { error: 'type' })
+  if (!(Number(req.headers['content-length']) <= limit)) return send(413, { error: 'size' })
   const controller = new AbortController()
+  busy.set(name, controller)
   res.on('close', () => controller.abort())
+  const signal = AbortSignal.any([
+    controller.signal,
+    AbortSignal.timeout(name === 'check' ? 120000 : 300000),
+  ])
   try {
     const data = []
     for await (const chunk of req) data.push(chunk)
+    signal.throwIfAborted()
+    const lang = req.headers['x-ui'] === 'el' ? 'el' : 'en'
+    if (name === 'behavior') {
+      res.writeHead(200, {'Content-Type':'application/x-ndjson','Cache-Control':'no-store'})
+      const emit=event=>{ if(!res.destroyed) res.write(JSON.stringify(event)+'\n') }
+      try {
+        emit(await behaviorScan(Buffer.concat(data),signal,emit))
+      } catch {
+        emit({error:'behavior'})
+      }
+      return res.end()
+    }
+    if (name === 'rank') {
+      const payload = JSON.parse(Buffer.concat(data).toString('utf8'))
+      const result = await speechModel.score(payload, signal)
+      return send(result.error === 'invalid' ? 400 : result.error ? 503 : 200, result)
+    }
+    if (name === 'link') {
+      const { data: bytes, source } = await getClip(
+        JSON.parse(Buffer.concat(data).toString('utf8')),
+        signal,
+      )
+      signal.throwIfAborted()
+      res.writeHead(200, {
+        'Content-Type': 'video/mp4',
+        'Content-Length': bytes.length,
+        'Cache-Control': 'no-store',
+        'X-Source': encodeURIComponent(JSON.stringify(source)),
+      })
+      return res.end(bytes)
+    }
+    if (name === 'speech')
+      return send(200, await transcribe(Buffer.concat(data), req.headers['x-language'], signal))
+    if (name === 'check') {
+      const { lines } = JSON.parse(Buffer.concat(data).toString('utf8'))
+      const claims = await verify(key, lines, lang, signal)
+      return send(200, { claims, checkedAt: new Date().toISOString() })
+    }
     const question = decodeURIComponent(req.headers['x-question'] || '').slice(0, 300)
-    const result = await analyze(
-      key,
-      new Blob(data, { type }),
-      question,
-      AbortSignal.any([controller.signal, AbortSignal.timeout(300000)]),
-    )
-    send(200, result)
+    send(200, await analyze(key, new Blob(data, { type }), question, signal, fetch, lang))
   } catch (err) {
-    send(502, {
-      error: err.publicMessage || 'Astra could not finish. Try a shorter clip or run locally.',
-    })
+    if (name === 'rank')
+      return send(err instanceof SyntaxError ? 400 : 503, { error: 'rank' })
+    if (name === 'link')
+      return send(502, { error: signal.aborted ? 'timeout' : err.linkError || 'unavailable' })
+    send(502, { error: err.publicMessage || (/^api_[0-9]+$/.test(err.message) ? err.message : 'failed') })
   } finally {
-    busy = false
+    busy.delete(name)
   }
 })
-server.listen(port, '127.0.0.1', () => console.log('Interview Scope  http://localhost:' + port))
+server.listen(port, '127.0.0.1', () => console.log('Interview Scope  http://127.0.0.1:' + port))
+function stop() {
+  void devServer?.close()
+  speechModel.close()
+  for (const job of busy.values()) job.abort()
+  server.close()
+  server.closeAllConnections()
+}
+process.once('SIGTERM', stop)
+process.once('SIGINT', stop)
+if (process.env.SCOPE_PARENT) {
+  const parent = Number(process.env.SCOPE_PARENT)
+  setInterval(() => {
+    if (process.ppid !== parent) stop()
+  }, 3000).unref()
+}

@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { AudioLines } from 'lucide-react'
 import { clamp, pad, stamp, type Review } from './metrics'
@@ -34,26 +35,29 @@ export default function Timeline({ review, time, active, seek, inspect }: Props)
       <div className="timelineHead">
         <h2>
           <AudioLines size={20} />
-          Audio timeline
+          {tr('Audio timeline', 'Κυματομορφή')}
         </h2>
         <button
           className={'quiet ' + (quiet ? '' : 'off')}
           aria-pressed={quiet}
-          title="Highlight intervals below −40 dBFS for at least 0.25 s"
+          title={tr(
+            'Highlight intervals below −40 dBFS for at least 0.25 s',
+            'Διαστήματα κάτω από −40 dBFS για τουλάχιστον 0,25 δευτ.',
+          )}
           onClick={() => toggle(!quiet)}
         >
           <i />
-          Quiet intervals
+          {tr('Quiet intervals', 'Παύσεις')}
         </button>
         <div className="jumps">
-          {cues.length > 0 && <span>Close-ups</span>}
+          {cues.length > 0 && <span>{tr('Close-ups', 'Μεγεθύνσεις')}</span>}
           {cues.map((c, i) => (
             <button
               key={i}
               className={i === active ? 'selected' : ''}
               onClick={() => inspect(i)}
-              title={'Inspect ' + c.title}
-              aria-label={'Close-up ' + (i + 1) + ' · ' + c.title}
+              title={tr('Inspect ', 'Εξέταση ') + c.title}
+              aria-label={tr('Close-up ', 'Μεγέθυνση ') + (i + 1) + ' · ' + c.title}
             >
               {pad(i + 1)}
             </button>
@@ -67,7 +71,7 @@ export default function Timeline({ review, time, active, seek, inspect }: Props)
         className="track"
         ref={ref}
         role="slider"
-        aria-label="Video position"
+        aria-label={tr('Video position', 'Θέση βίντεο')}
         aria-valuenow={time}
         aria-valuemin={0}
         aria-valuemax={d}
@@ -103,7 +107,7 @@ export default function Timeline({ review, time, active, seek, inspect }: Props)
             <button
               key={i}
               title={stamp(c.time, true) + ' · ' + c.title}
-              aria-label={'Go to ' + c.title}
+              aria-label={tr('Go to ', 'Μετάβαση ') + c.title}
               style={{ left: pct(c.time) }}
               className={'pin ' + (active === i ? 'active' : '')}
               onPointerDown={(e) => e.stopPropagation()}
@@ -125,7 +129,7 @@ export default function Timeline({ review, time, active, seek, inspect }: Props)
         <div className="scale">
           {ticks.map((t) => (
             <span key={t} style={{ left: pct(t) }}>
-              {stamp(t)}
+              {stamp(t, step < 1)}
             </span>
           ))}
         </div>

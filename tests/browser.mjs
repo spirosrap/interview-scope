@@ -1,15 +1,31 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const plist = readFileSync(new URL('../mac/Info.plist', import.meta.url), 'utf8')
+const version = plist.match(/<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/)[1]
+const build = plist.match(/<key>CFBundleVersion<\/key>\s*<string>([^<]+)<\/string>/)[1]
+const browser = await chromium.launch({
+  executablePath: process.env.BROWSER || '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+  headless: true,
+})
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+await page.addInitScript(() => {
+  localStorage.setItem('scope-ui', 'en')
+  localStorage.setItem('scope-web', 'off')
+})
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 const click = async (s) => page.locator(s).first().click()
+async function checkVersion() {
+  const badge = page.locator('h1 .appVersion')
+  assert.ok(await badge.isVisible())
+  assert.equal(await badge.innerText(), `v${version}`)
+  assert.equal(await badge.getAttribute('title'), `Version ${version} (build ${build})`)
+}
 try {
   // Block paid requests even if the local server has a key.
   const requests = []
-  await page.route('**/api/analyze', (route) => {
+  await page.route('**/api/{check,analyze}', (route) => {
     requests.push(route.request().method())
     return route.abort()
   })
@@ -24,6 +40,7 @@ try {
   ]) {
     await page.setViewportSize({ width, height })
     await page.waitForTimeout(100)
+    await checkVersion()
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
   }
   if (sample) {
@@ -55,15 +72,24 @@ try {
     await page.keyboard.press('Escape')
   }
   if (process.env.TEST_VIDEO || sample) {
+    await checkVersion()
     await click('.verdict')
-    assert.equal(await page.locator('dialog .result').innerText(), 'Inconclusive')
+    assert.equal(await page.locator('dialog .result').innerText(), 'Video review')
     const dl = page.waitForEvent('download')
     await click('.reportActions button:last-child')
     const download = await dl
     assert.equal(download.suggestedFilename(), 'interview-scope.json')
     const report = JSON.parse(readFileSync(await download.path(), 'utf8'))
     assert.equal(report.truthfulness, 'Inconclusive')
-    if (process.env.TEST_VIDEO) assert.equal(report.engine, 'Local')
+    if (process.env.TEST_VIDEO) {
+      assert.equal(report.engine, 'Local')
+      if (report.localModels?.behavior) assert.equal(report.speechAnalysis.model, 'v3_unlabelled')
+      else if (!report.localModels?.ranking) assert(!('speechAnalysis' in report))
+      if (process.env.EXPECT_LANGUAGE) {
+        assert.equal(report.language, process.env.EXPECT_LANGUAGE)
+        assert.ok(report.captions.length)
+      }
+    }
     assert.ok(!('url' in report))
     console.log('Report and JSON export passed.')
   }

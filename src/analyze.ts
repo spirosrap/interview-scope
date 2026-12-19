@@ -1,5 +1,9 @@
+import { alignEstimates } from './astraEstimates'
+import { buildReference } from './change'
+import { tr, ui } from './i18n'
 import { loadFace, track } from './face'
 import {
+  browBaseline,
   measure,
   observations,
   rate,
@@ -10,9 +14,21 @@ import {
 } from './metrics'
 
 export type Mode = 'Astra' | 'Local'
-export type Status = { astra: boolean; offline: boolean }
+export type Status = { behavior: boolean; ranking: 'v7_size' | null; links: boolean; astra: boolean; offline: boolean; whisper: boolean }
 export const getStatus = (): Promise<Status> => fetch('/api/status').then((res) => res.json())
 
+export type Language = 'el' | 'en' | 'auto'
+async function whisper(samples: Float32Array, language: Language, signal: AbortSignal) {
+  const pcm = Int16Array.from(samples, (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32768))))
+  const response = await fetch('/api/speech', {
+    method: 'POST',
+    body: pcm.buffer,
+    signal,
+    headers: { 'Content-Type': 'application/octet-stream', 'X-Scope': 'speech', 'X-Language': language },
+  })
+  if (!response.ok) throw Error('Whisper')
+  return (await response.json()) as { words: Caption[]; language: string }
+}
 async function transcribe(samples: Float32Array, signal: AbortSignal): Promise<Caption[]> {
   const { Model } = await import('vosk-browser')
   signal.throwIfAborted()
@@ -58,7 +74,7 @@ function group(words: Caption[]) {
   const lines: Caption[] = []
   for (const word of words) {
     const prev = lines.at(-1)
-    if (!prev || prev.text.length > 46 || word.start - prev.end > 0.6 || /[.?!]$/.test(prev.text))
+    if (!prev || prev.text.length > 46 || word.start - prev.end > 0.6 || /[.?!;]$/.test(prev.text))
       lines.push({ ...word })
     else {
       prev.text += ' ' + word.text
@@ -77,7 +93,14 @@ function waitFor(video: HTMLVideoElement, event: string, signal: AbortSignal): P
     }
     const fail = () => {
       end()
-      reject(new Error('This video cannot be decoded. Try an H.264 MP4 with AAC audio.'))
+      reject(
+        new Error(
+          tr(
+            'This video cannot be decoded. Try an H.264 MP4 with AAC audio.',
+            'Αδυναμία ανάγνωσης. Δοκιμάστε MP4 με εικόνα H.264 και ήχο AAC.',
+          ),
+        ),
+      )
     }
     const ok = () => {
       end()
@@ -89,7 +112,7 @@ function waitFor(video: HTMLVideoElement, event: string, signal: AbortSignal): P
     signal.addEventListener('abort', fail, { once: true })
   })
 }
-async function serverReview(file: File, question: string, signal: AbortSignal): Promise<Speech> {
+async function serverReview(file: File, question: string, signal: AbortSignal): Promise<Speech & {estimates?:unknown}> {
   const response = await fetch('/api/analyze', {
     method: 'POST',
     signal,
@@ -97,11 +120,18 @@ async function serverReview(file: File, question: string, signal: AbortSignal): 
     headers: {
       'Content-Type': file.name.toLowerCase().endsWith('.webm') ? 'video/webm' : 'video/mp4',
       'X-Scope': 'astra',
+      'X-UI': ui,
       'X-Question': encodeURIComponent(question),
     },
   })
   const result = await response.json()
-  if (!response.ok) throw new Error(result.error)
+  if (!response.ok)
+    throw new Error(
+      tr(
+        result.error,
+        'Η ανάλυση Astra απέτυχε. Ελέγξτε την πρόσβαση στο API ή δοκιμάστε τοπική ανάλυση.',
+      ),
+    )
   return result
 }
 export async function analyze(
@@ -110,11 +140,19 @@ export async function analyze(
   engine: Mode,
   signal: AbortSignal,
   progress: (msg: string) => void,
+  language: Language = 'auto',
 ): Promise<Review> {
   if (!/\.(mp4|webm|mov)$/i.test(file.name) || file.size > 100 * 1024 * 1024)
-    throw new Error('Choose an MP4, MOV or WebM up to 100 MB.')
+    throw new Error(
+      tr('Choose an MP4, MOV or WebM up to 100 MB.', 'Επιλέξτε MP4, MOV ή WebM έως 100 MB.'),
+    )
   if (engine === 'Astra' && /\.mov$/i.test(file.name))
-    throw new Error('Use MP4 or WebM with Astra, or switch to local analysis.')
+    throw new Error(
+      tr(
+        'Use MP4 or WebM with Astra, or switch to local analysis.',
+        'Για το Astra επιλέξτε MP4 ή WebM, ή δοκιμάστε τοπική ανάλυση.',
+      ),
+    )
   const url = URL.createObjectURL(file)
   const video = document.createElement('video')
   const notes: string[] = []
@@ -122,15 +160,21 @@ export async function analyze(
   video.playsInline = true
   video.preload = 'auto'
   try {
-    progress('Reading video…')
+    progress(tr('Reading video…', 'Ανάγνωση βίντεο…'))
     const ready = waitFor(video, 'loadeddata', signal)
     video.src = url
     await ready
     const { duration } = video
     if (!video.videoWidth || !Number.isFinite(duration) || duration <= 0)
-      throw new Error('Choose a playable video file with a known duration.')
-    if (duration > 300) throw new Error('Choose a clip up to 5 minutes long.')
-    progress('Measuring pitch and audio levels…')
+      throw new Error(
+        tr(
+          'Choose a playable video file with a known duration.',
+          'Το αρχείο πρέπει να έχει γνωστή διάρκεια και να μπορεί να αναπαραχθεί.',
+        ),
+      )
+    if (duration > 300)
+      throw new Error(tr('Choose a clip up to 5 minutes long.', 'Επιλέξτε βίντεο έως 5 λεπτά.'))
+    progress(tr('Measuring pitch and audio levels…', 'Μέτρηση φωνής και έντασης…'))
     let samples: Float32Array<ArrayBufferLike> = new Float32Array(0)
     try {
       const audio = await new OfflineAudioContext(1, 1, rate).decodeAudioData(await file.arrayBuffer())
@@ -140,40 +184,36 @@ export async function analyze(
         for (let i = 0; i < samples.length; i++) samples[i] = (samples[i] + right[i]) * 0.5
       }
     } catch {
-      notes.push('No decodable audio track. Audio measurements are unavailable.')
+      notes.push(
+        tr(
+          'No decodable audio track. Audio measurements are unavailable.',
+          'Δεν ήταν δυνατή η ανάγνωση του ήχου.',
+        ),
+      )
     }
     signal.throwIfAborted()
     const audio = measure(samples)
     const name = question.trim() || file.name
-    if (engine === 'Astra') {
-      progress('Astra is reviewing the video and audio…')
-      const { summary, captions, cues } = await serverReview(file, question, signal)
-      return {
-        url,
-        name,
-        duration,
-        engine,
-        notes,
-        audio,
-        summary,
-        captions: captions.filter((c) => c.start >= 0 && c.start < duration && c.end > c.start),
-        cues: cues
-          .filter((c) => c.time >= 0 && c.time < duration)
-          .sort((a, b) => a.time - b.time)
-          .slice(0, 5),
-      }
-    }
-    const speech =
-      audio.base && (await getStatus().catch(() => ({ offline: false }))).offline
-        ? transcribe(samples, AbortSignal.any([signal, AbortSignal.timeout(240000)])).catch(() => null)
-        : Promise.resolve(null)
+    const status = await getStatus()
+    const speechSignal = AbortSignal.any([signal, AbortSignal.timeout(245000)])
+    const speech = (async () => {
+      if (engine === 'Astra' || !audio.base) return null
+      if (status.whisper) return whisper(samples, language, speechSignal)
+      if (language === 'en' && status.offline)
+        return { words: await transcribe(samples, speechSignal), language: 'en' }
+      return null
+    })().catch(() => null)
     const frames: Scan[] = []
     try {
       const detector = await loadFace()
-      const count = Math.min(100, Math.max(4, Math.ceil(duration * 2)))
+      const count = Math.min(120, Math.max(4, Math.ceil(duration * 6)))
       for (let i = 0; i < count; i++) {
         signal.throwIfAborted()
-        progress('Checking facial movements · ' + Math.floor((100 * i) / count) + '%')
+        progress(
+          tr('Checking facial movements · ', 'Κινήσεις προσώπου · ') +
+            Math.floor((100 * i) / count) +
+            '%',
+        )
         const sought = waitFor(video, 'seeked', signal)
         video.currentTime = ((i + 0.4) * duration) / count
         await sought
@@ -181,24 +221,86 @@ export async function analyze(
         if (face) frames.push(face.stats)
       }
     } catch {
-      notes.push('The face scan could not finish.')
+      notes.push(tr('The face scan could not finish.', 'Η ανίχνευση προσώπου δεν ολοκληρώθηκε.'))
     }
     signal.throwIfAborted()
-    if (!frames.length) notes.push('No clear face was detected in the sampled frames.')
-    progress('Checking speech and repeated words…')
-    const words = await speech
+    if (!frames.length)
+      notes.push(
+        tr(
+          'No clear face was detected in the sampled frames.',
+          'Δεν εντοπίστηκε καθαρό πρόσωπο στα επιλεγμένα καρέ.',
+        ),
+      )
+    const browMedian = browBaseline(frames)
+    const changeReference = buildReference(frames, audio)
+    if (engine === 'Astra') {
+      progress(tr('Astra is reviewing the video and audio…', 'Το Astra αναλύει το βίντεο και τον ήχο…'))
+      const { summary, captions: rawCaptions, cues, estimates } = await serverReview(file, question, signal)
+      const captions = rawCaptions
+        .filter((c) => Number.isFinite(c.start) && Number.isFinite(c.end) && c.start >= 0 && c.start < duration && c.end > c.start)
+        .map(c=>({...c,end:Math.min(c.end,duration)}))
+      return {
+        url,
+        name,
+        duration,
+        engine,
+        notes,
+        audio,
+        browMedian,
+        changeReference,
+        summary,
+        captions,
+        astraEstimates: alignEstimates(estimates, captions),
+        cues: cues
+          .filter((c) => c.time >= 0 && c.time < duration)
+          .sort((a, b) => a.time - b.time)
+          .slice(0, 5),
+      }
+    }
+    progress(tr('Checking speech and repeated words…', 'Μεταγραφή και έλεγχος επαναλήψεων…'))
+    const transcript = await speech
+    const words = transcript?.words
     signal.throwIfAborted()
     if (!words?.length)
-      notes.push('No automatic transcript available. Repeated words could not be checked.')
+      notes.push(
+        tr(
+          'No automatic transcript available. Repeated words could not be checked.',
+          'Δεν υπάρχει μεταγραφή. Αδύνατος ο έλεγχος επαναλήψεων.',
+        ),
+      )
     const cues = observations(audio, frames, words || [], duration)
     const summary = [
-      audio.base ? 'Median pitch was ' + audio.base + ' Hz.' : 'No consistent voice pitch was detected.',
-      frames.length ? 'The scan found a face in ' + frames.length + ' sampled frames.' : '',
-      words?.length ? 'Review the automatic captions to check what was said.' : '',
+      audio.base
+        ? tr('Median pitch was ', 'Διάμεση συχνότητα φωνής ') + audio.base + ' Hz.'
+        : tr('No consistent voice pitch was detected.', 'Δεν εντοπίστηκε σταθερή συχνότητα φωνής.'),
+      frames.length
+        ? tr('The scan found a face in ', 'Εντοπίστηκε πρόσωπο σε ') +
+          frames.length +
+          tr(' sampled frames.', ' καρέ.')
+        : '',
+      words?.length
+        ? tr(
+            'Review the automatic captions to check what was said.',
+            'Συγκρίνετε τους αυτόματους υπότιτλους με τον ήχο.',
+          )
+        : '',
     ]
       .filter(Boolean)
       .join(' ')
-    return { url, name, duration, audio, engine, notes, cues, summary, captions: group(words || []) }
+    return {
+      url,
+      name,
+      duration,
+      audio,
+      browMedian,
+      changeReference,
+      engine,
+      notes,
+      cues,
+      summary,
+      language: transcript?.language,
+      captions: group(words || []),
+    }
   } catch (error) {
     URL.revokeObjectURL(url)
     throw error

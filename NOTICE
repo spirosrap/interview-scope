@@ -1,0 +1,11 @@
+Interview Scope for Mac
+
+Adapted from Interview Scope by jimclydegm
+https://github.com/jimclydegm/LieDetectorAstra6.3
+Upstream revision c8eb021063d469e864a881d550b3bf562d785488
+Apache License, Version 2.0
+
+Modifications by spirosrap include the Greek and English interface,
+Mac launcher, import and transcription services, timeline and measurement
+changes, Astra estimates, online claim review, optional scoring workers,
+build configuration, documentation, screenshots and tests.

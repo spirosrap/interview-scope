@@ -1,0 +1,509 @@
+.speechStatus,
+.voiceHead,
+.voiceHead h2,
+.voiceKey,
+.voiceKey label,
+.voiceCards button > span,
+.voiceCards b,
+.choiceText > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.speechStatus {
+  color: var(--aqua);
+  font-size: 13px;
+  margin: 12px 0;
+}
+.speechStatus small {
+  display: block;
+  line-height: 1.4;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.speechReview {
+  order: 1;
+  margin-top: 18px;
+  padding: 18px 20px;
+  background: linear-gradient(110deg, #0c2130, #0a1723 62%);
+  border: 1px solid #254454;
+  border-radius: 12px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.voiceHead,
+.voiceKey,
+.voiceKey label {
+  flex-wrap: wrap;
+}
+.voiceHead h2,
+.voiceHead h3 {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+  text-transform: none;
+  color: #e7f5fb;
+  margin: 0 auto 0 0;
+}
+.voiceHead h2 svg,
+.voiceHead > span,
+.voiceCards b,
+.choiceText > span:first-child {
+  color: var(--lime);
+}
+.voiceHead > span,
+.speechReview button {
+  font-size: 13px;
+}
+.speechReview p {
+  margin: 9px 0 0;
+  color: #a7bdca;
+  font-size: 13px;
+}
+.speechReview button {
+  text-align: left;
+  color: var(--aqua);
+  line-height: 1.5;
+}
+.speechReview button:hover {
+  color: white;
+}
+.voiceCards,
+.voiceEdit > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.voiceCards button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 13px 15px;
+  background: #081522;
+  border: 1px solid #264356;
+  border-radius: 9px;
+}
+.voiceCards button:hover,
+.voiceChoice:hover {
+  background: #102b38;
+  border-color: #3e8291;
+}
+.voiceCards button > span {
+  justify-content: space-between;
+  color: #adc6d3;
+}
+.voiceCards b,
+.choiceText > span:first-child {
+  font: 500 12px var(--mono);
+  gap: 6px;
+  white-space: nowrap;
+}
+.voiceCards strong {
+  font-size: 17px;
+  font-weight: 550;
+  color: #f1f9ff;
+}
+.voiceCards small {
+  color: #a9c2d0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: 13px;
+}
+.voiceGame + .voiceMoments {
+  border-top: 1px solid #234154;
+  margin-top: 14px;
+  padding-top: 13px;
+}
+.voiceGame .voiceHead h3 {
+  font-size: 15px;
+}
+.voiceGame select {
+  background: #071621;
+  color: white;
+  border-radius: 7px;
+  padding: 6px 9px;
+  border: 1px solid #305167;
+  font: inherit;
+  max-width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.voiceKey {
+  margin: 12px 0;
+  gap: 12px 18px;
+  color: #c6dce7;
+  font-size: 13px;
+}
+.voiceKey button {
+  font: 500 12px var(--mono);
+}
+.voiceKey b {
+  color: white;
+}
+.voiceEdit {
+  padding: 8px 12px 14px;
+  background: #071622;
+  margin: 8px 0;
+  border-radius: 9px;
+}
+.voiceEdit > div {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.voiceEdit label {
+  min-width: 0;
+  color: #bad1e0;
+  font-size: 13px;
+}
+.voiceEdit select {
+  display: block;
+  margin: 4px 0;
+  width: 100%;
+}
+.voiceEdit button {
+  margin: 10px 18px 0 0;
+}
+.speechReview .voiceLimit {
+  color: #ffc598;
+}
+@media (max-width: 720px) {
+  .speechReview {
+    padding: 14px;
+  }
+  .voiceEdit > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .voiceGame label {
+    min-width: 0;
+  }
+  .voiceKey {
+    gap: 8px;
+  }
+}
+.sample.liveRank {
+  pointer-events: auto;
+  max-width: 75%;
+  gap: 7px;
+  letter-spacing: 0.015em;
+}
+.sample.liveRank span {
+  padding-left: 7px;
+  color: var(--lime);
+  border-left: 1px solid #ffffff44;
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
+}
+.sample.liveRank:hover {
+  border-color: var(--aqua);
+  background: #081824;
+}
+.voiceGame .voiceHead h2 {
+  flex-wrap: wrap;
+}
+.voiceGame h2 small {
+  font:
+    550 11px Inter,
+    sans-serif;
+  color: #b0cbd8;
+  border: 1px solid #325062;
+  padding: 4px 7px;
+  border-radius: 6px;
+}
+.rankBoard {
+  display: grid;
+  grid-template-columns: minmax(228px, 26%) minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 15px;
+}
+.rankReadout {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 9px;
+  border: 1px solid #345365;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 0 0, #213849, #0c1d2b 82%);
+}
+.rankVerdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #ffcd96;
+  font-weight: 600;
+  font-size: 13px;
+}
+.rankReadout b {
+  font-size: clamp(18px, 1.45vw, 23px);
+  line-height: 1.19;
+  letter-spacing: -0.025em;
+}
+.rankReadout span:not(.rankVerdict) {
+  font-size: 13px;
+  color: #b9d0de;
+}
+.rankReadout small {
+  font-size: 12px;
+  color: #ffdaa8;
+  margin-top: auto;
+}
+.rankRanks {
+  display: grid;
+  gap: 6px;
+  align-content: center;
+  min-width: 0;
+}
+.voiceChoice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(145px, 28%);
+  gap: 15px;
+  width: 100%;
+  align-items: center;
+  padding: 10px 14px;
+  border: 1px solid var(--edge);
+  background: #07141f;
+  border-radius: 9px;
+}
+.choiceText {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.choiceText > span:first-child {
+  font: 500 11px var(--mono);
+  gap: 5px;
+  color: #96bfce;
+}
+.choiceText > span:last-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  color: #e3f0fa;
+}
+.choiceNumber {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #375262;
+  border-radius: 7px;
+  color: #d8e6ee;
+  font: 500 14px var(--mono);
+}
+.choiceScore {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.choiceScore strong {
+  font: 500 15px var(--mono);
+  color: #d6e8f2;
+  text-align: right;
+}
+.choiceTrack {
+  height: 8px;
+  background: #203747;
+  border-radius: 5px;
+  position: relative;
+}
+.choiceTrack:after {
+  content: '';
+  position: absolute;
+  left: 33.33333%;
+  width: 1px;
+  top: -3px;
+  height: 14px;
+  background: #f5f9ff;
+}
+.choiceTrack i,
+.choiceTrack em {
+  background: #6b9fb6;
+  height: 100%;
+  position: absolute;
+  left: 0;
+  border-radius: 5px 0 0 5px;
+}
+.choiceTrack em,
+.rankScale em {
+  background: repeating-linear-gradient(-45deg, #8edfedaa 0px 2px, #37657e66 2px 4px);
+  border-radius: 0 4px 4px 0;
+}
+.topChoice {
+  border-color: #25756f;
+  background: #0b262c;
+}
+.topChoice .choiceNumber {
+  color: #06181f;
+  background: var(--aqua);
+  border-color: var(--aqua);
+}
+.topChoice .choiceScore strong {
+  color: var(--aqua);
+}
+.topChoice .choiceTrack i {
+  background: #44bba7;
+}
+.voiceChoice[aria-current='true'] {
+  border-color: var(--lime);
+  box-shadow: inset 3px 0 var(--lime);
+  background: #0b3243;
+}
+.voiceChoice[aria-current='true'] .choiceText > span:first-child {
+  color: var(--lime);
+}
+.rankScale {
+  color: #a5bdc9;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: 7px;
+  font-size: 11px;
+  margin-top: 3px;
+}
+.rankScale i {
+  height: 12px;
+  width: 1px;
+  background: white;
+}
+.rankScale em {
+  width: 16px;
+  height: 9px;
+  margin-left: 8px;
+}
+.scoreHelp {
+  color: #a9c7d6;
+  font-size: 13px;
+}
+.scoreHelp summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--lime);
+}
+.speechReview .voiceWaiting {
+  margin: 0 0 12px;
+  color: #c9dfec;
+}
+.voiceWaiting b {
+  color: var(--aqua);
+}
+.voiceCards button {
+  padding: 10px 13px;
+}
+.voiceCards strong {
+  font-size: 16px;
+}
+.voiceGame .voiceKey {
+  background: #071520a1;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.voiceKey button:hover {
+  text-decoration: underline;
+}
+.speechStatus {
+  border-radius: 9px;
+  background: linear-gradient(105deg, #0b292c, #0d1d29);
+  padding: 11px 13px;
+  border: 1px solid #215152;
+}
+@media (max-width: 890px) {
+  .rankBoard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .rankReadout {
+    gap: 7px;
+    padding: 13px;
+  }
+  .rankReadout small {
+    margin-top: 0;
+  }
+}
+@media (max-width: 580px) {
+  .voiceChoice {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 9px;
+    padding: 10px;
+  }
+  .choiceNumber {
+    width: 23px;
+    height: 23px;
+  }
+  .choiceScore {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    flex-direction: row-reverse;
+    gap: 12px;
+  }
+  .choiceScore strong {
+    font-size: 13px;
+  }
+  .choiceTrack {
+    flex: 1;
+  }
+  .choiceText > span:last-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .voiceKey label {
+    width: 100%;
+  }
+  .rankScale {
+    justify-content: start;
+    gap: 4px;
+    font-size: 10px;
+  }
+  .sample.liveRank {
+    max-width: 77%;
+    gap: 4px;
+    letter-spacing: 0;
+  }
+}
+.rankMethod,
+.rankMethod label,
+.rankTest {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 13px;
+  min-width: 0;
+}
+.rankMethod {
+  background: #081722;
+  border: 1px solid #233d4c;
+  border-radius: 8px;
+  margin: 13px 0;
+  padding: 9px 12px;
+  color: #b2cbd8;
+  font-size: 13px;
+  justify-content: space-between;
+}
+.rankMethod select {
+  color: var(--aqua);
+  background: #0d2933;
+}
+.rankTest {
+  font-size: 12px;
+}
+.rankTest b {
+  color: #ebf5fb;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 580px) {
+  .rankTest {
+    gap: 4px 11px;
+  }
+  .rankTest span:first-child {
+    width: 100%;
+  }
+  .choiceText > span:first-child {
+    white-space: normal;
+  }
+}

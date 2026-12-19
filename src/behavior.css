@@ -1,0 +1,145 @@
+.modelSwitch,
+.v3History,
+.v3Channels > div,
+.v3Legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.modelSwitch {
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.speechReview > .modelSwitch {
+  margin: 0 0 14px;
+}
+.modelSwitch button,
+.speechReview .modelSwitch button {
+  border: 1px solid #375369;
+  border-radius: 7px;
+  padding: 6px 12px;
+  background: #0b1b29;
+  color: #c1d4df;
+  font-weight: 550;
+  font-size: 13px;
+}
+.modelSwitch button[aria-pressed='true'] {
+  color: var(--aqua);
+  background: #103536;
+  border-color: #2c897f;
+}
+.behavior progress {
+  width: 100%;
+  accent-color: var(--aqua);
+  margin-top: 12px;
+}
+.v3History {
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #aec4d0;
+  gap: 6px 18px;
+  padding: 10px 14px;
+  border: 1px solid #274454;
+  background: #081823;
+  border-radius: 8px;
+  margin-top: 12px;
+}
+.v3History b {
+  color: #d8edf6;
+  font-weight: 550;
+}
+.v3Refs summary {
+  cursor: pointer;
+  color: var(--aqua);
+  list-style: none;
+}
+.v3Refs[open] {
+  width: 100%;
+}
+.v3Body {
+  display: grid;
+  grid-template-columns: minmax(280px, 34%) minmax(0, 1fr);
+  gap: 16px;
+  margin: 14px 0;
+}
+.v3Body .rankReadout {
+  min-width: 0;
+}
+.v3Channels,
+.v3Gauge,
+.v3Legend {
+  width: 100%;
+}
+.v3Channels > div,
+.v3Legend {
+  justify-content: space-between;
+  font-size: 13px;
+}
+.v3Channels > div {
+  border-top: 1px solid #264151;
+  padding: 5px 0;
+}
+.v3Channels strong {
+  font-size: 12px;
+  font-weight: 550;
+}
+.v3Gauge {
+  height: 8px;
+  background: #dba468;
+  overflow: hidden;
+  border-radius: 5px;
+}
+.v3Gauge i {
+  height: 100%;
+  background: #70c6d8;
+  display: block;
+}
+.v3List {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  overflow: auto;
+  max-height: 390px;
+  scrollbar-gutter: stable;
+}
+.v3List .voiceChoice {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.v3List .choiceScore {
+  gap: 1px;
+  text-align: right;
+  color: #c3deed;
+  font: 12px var(--mono);
+}
+.v3List .choiceScore strong {
+  font-size: 13px;
+}
+.v3List .choiceText > span:last-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.behavior .scoreHelp {
+  margin-top: 10px;
+}
+.behavior .scoreHelp button {
+  display: block;
+  margin-top: 7px;
+}
+@media (max-width: 810px) {
+  .v3Body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .v3List {
+    max-height: 315px;
+  }
+}
+@media (max-width: 580px) {
+  .v3List .voiceChoice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .v3List .choiceScore {
+    grid-column: 1;
+    justify-content: start;
+    gap: 10px;
+  }
+}

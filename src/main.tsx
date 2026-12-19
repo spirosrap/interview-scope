@@ -1,4 +1,16 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { AstraPanel, astraLive } from './AstraPanel'
+import {
+  SpeechReview,
+  useSpeechReview,
+  speechExport,
+  speechSummary,
+  liveSpeech,
+} from './SpeechReview'
+import { ChangeMeter, Method } from './ChangeMeter'
+import { tr } from './i18n'
+import { clockText } from './link'
+import { FactPanel, useChecks, labels } from './Checks'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowUpRight,
@@ -25,12 +37,28 @@ import {
   ExternalLink,
   Clapperboard,
 } from 'lucide-react'
-import { atTime, clamp, pad, signed, stamp, type Review } from './metrics'
-import { loadFace, track, drawCrop, drawOverlay, type Face } from './face'
+import { browDelta, atTime, clamp, pad, signed, stamp, type Review } from './metrics'
+import { loadFace, track, drawCrop, drawOverlay, drawInset, type Face } from './face'
 import { example } from './example'
 import Timeline from './Timeline'
 import { Upload } from './Upload'
 import './style.css'
+import './scope.css'
+
+declare const __SCOPE_RELEASE__: { version: string; build: string }
+
+function AppTitle() {
+  const { version, build } = __SCOPE_RELEASE__
+  const label = tr(`Version ${version} (build ${build})`, `Έκδοση ${version} (build ${build})`)
+  return (
+    <h1>
+      <img width="36" height="34" src="/scope.svg" alt="" /> Interview Scope
+      <span className="appVersion" title={label}>
+        v{version}
+      </span>
+    </h1>
+  )
+}
 
 function Modal({
   children,
@@ -55,7 +83,7 @@ function Modal({
       }}
     >
       <div className="inner">
-        <button className="dismiss icon" aria-label="Close" onClick={close}>
+        <button className="dismiss icon" aria-label={tr('Close', 'Κλείσιμο')} onClick={close}>
           <X />
         </button>
         {children}
@@ -96,9 +124,13 @@ function Gauge({ hz, base, db }: { hz: number; base: number; db: number }) {
       </div>
       <div className="pitchDetail">
         <strong>{base && hz ? signed(percent) + '%' : '—'}</strong>
-        <div>{base ? 'vs. ' + base + ' Hz median' : 'No pitch baseline'}</div>
+        <div>
+          {base
+            ? tr('vs. ', 'διάμεσος ') + base + tr(' Hz median', ' Hz')
+            : tr('No pitch baseline', 'Χωρίς αναφορά')}
+        </div>
         <div className="level">
-          Level <b>{db > -90 ? db : '—'} dBFS</b>
+          {tr('Level', 'Ένταση')} <b>{db > -90 ? db : '—'} dBFS</b>
         </div>
         <div className="meter">
           <i style={{ width: clamp(((db + 60) * 100) / 60, 0, 100) + '%' }} />
@@ -107,19 +139,22 @@ function Gauge({ hz, base, db }: { hz: number; base: number; db: number }) {
     </div>
   )
 }
-type Panel = 'upload' | 'help' | 'report' | 'inspect' | null
+type Panel = 'method' | 'upload' | 'help' | 'report' | 'inspect' | null
 const exampleStart = 28.91
 const source = 'https://x.com/innovationcncl/status/2131080373824049547'
-const limit = 'Pitch, pauses and facial movements cannot establish whether someone is lying.'
+const limit = tr(
+  'Voice and face movements cannot establish whether someone is lying.',
+  'Η φωνή και οι κινήσεις του προσώπου δεν αποδεικνύουν αν κάποιος λέει ψέματα.',
+)
 function App() {
   const [review, setReview] = useState<Review | undefined>(example)
-  if (review) return <Player review={review} setReview={setReview} />
+  if (review) return <Player key={review.url} review={review} setReview={setReview} />
 
   return (
     <main className="welcome">
-      <h1><img width="36" height="34" src="/scope.svg" alt="" /> Interview Scope</h1>
+      <AppTitle />
       <section className="inner">
-        <Upload done={setReview} />
+        <Upload done={setReview} welcome />
       </section>
       <p>{limit}</p>
     </main>
@@ -144,10 +179,49 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
   const player = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const overlay = useRef<HTMLCanvasElement>(null)
+  const inset = useRef<HTMLCanvasElement>(null)
   const eyes = useRef<HTMLCanvasElement>(null)
   const mouth = useRef<HTMLCanvasElement>(null)
   const closeup = useRef<HTMLCanvasElement>(null)
-  const { cues, duration, audio, captions, engine } = review
+  const { cues, duration, audio, engine } = review
+  const checks = useChecks(review)
+  const { captions } = checks
+  const astraEdited = captions !== review.captions
+  const hasAstra = review.engine === 'Astra' && review.astraEstimates !== undefined
+  const estimates = astraEdited ? [] : (review.astraEstimates ?? [])
+  const activeEstimate = estimates.find((a) => time >= a.start && time < a.end)
+  const localScores =
+    review.engine === 'Local' && !!(review.localModels?.behavior || review.localModels?.ranking)
+  const speechReview = useSpeechReview(review, captions)
+  const replayEnd = useRef<number | null>(null)
+  const { behavior } = speechReview
+  const liveRank = behavior.enabled ? behavior.live(time) : liveSpeech(speechReview.state, time)
+  async function revealAstra() {
+    video.current?.pause()
+    if (document.fullscreenElement) await document.exitFullscreen()
+    expand(false)
+    const target = activeEstimate ? 'astra-row-' + estimates.indexOf(activeEstimate) : 'astra-panel'
+    requestAnimationFrame(() =>
+      document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+    )
+  }
+  async function revealSpeech() {
+    video.current?.pause()
+    if (document.fullscreenElement) await document.exitFullscreen()
+    expand(false)
+    if (liveRank.index >= 0) speechReview.set({ ...speechReview.state, index: liveRank.index })
+    requestAnimationFrame(() =>
+      document
+        .getElementById('speech-review')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+    )
+  }
+  const claims = checks.result?.claims || []
+  function jumpTo(t: number) {
+    video.current?.pause()
+    seek(t)
+    player.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
   const active = cues.length
     ? Math.max(
         0,
@@ -158,6 +232,8 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
   const focus = cues[inspection]
   const sample = review === example
   const caption = captions.find((c) => c.start <= time && c.end > time)
+  const liveClaim = claims.find((item) => captions[item.line] === caption)
+  const browChange = browDelta(face?.stats.brow, review.browMedian)
   const current = atTime(audio, time)
   const [guided, guide] = useState(false)
   const [automatic, auto] = useState(false)
@@ -170,7 +246,18 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
     video.current?.pause()
     setPanel(p)
   }
+  const replaySpeech = useCallback((start: number, end: number) => {
+    const v = video.current!
+    guide(false)
+    v.currentTime = start
+    replayEnd.current = end
+    player.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    void v.play().catch(() => {
+      replayEnd.current = null
+    })
+  }, [])
   function seek(t: number) {
+    replayEnd.current = null
     const v = video.current!
     v.currentTime = clamp(t, 0, duration)
     setTime(v.currentTime)
@@ -293,6 +380,7 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
               setFace(face)
               if (face) {
                 drawOverlay(canvas, face)
+                if (inset.current) drawInset(inset.current, face)
                 drawCrop(eyes.current!, v, face, 'eyes')
                 drawCrop(mouth.current!, v, face, 'mouth')
                 if (closeup.current) drawCrop(closeup.current, v, face, region)
@@ -309,7 +397,7 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
                 )
               }
             } catch {
-              setTrackingError('Tracking unavailable')
+              setTrackingError(tr('Tracking unavailable', 'Μη διαθέσιμο'))
               setFace(null)
               return
             }
@@ -318,7 +406,7 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
         }
         draw()
       })
-      .catch(() => setTrackingError('Tracking unavailable'))
+      .catch(() => setTrackingError(tr('Tracking unavailable', 'Μη διαθέσιμο')))
     return () => {
       stop = true
       cancelAnimationFrame(frame)
@@ -329,7 +417,16 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
     const v = video.current!
     let frame = 0
     function update() {
-      if (!v.seeking) setTime(v.currentTime)
+      if (!v.seeking) {
+        const end = replayEnd.current
+        if (end !== null && v.currentTime >= end - 0.045) {
+          // Leave the replay on the selected segment, including at higher playback speeds.
+          replayEnd.current = null
+          v.pause()
+          if (v.currentTime >= end) v.currentTime = end - 0.04
+        }
+        setTime(v.currentTime)
+      }
       if (panel === 'inspect' && v.currentTime >= loopStart + 1.65) v.pause()
       frame = requestAnimationFrame(update)
     }
@@ -338,7 +435,15 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
   }, [running, panel, loopStart])
   useEffect(() => {
     function handle(e: KeyboardEvent) {
-      if (panel || e.altKey || e.metaKey || e.ctrlKey) return
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLSelectElement ||
+        panel ||
+        e.altKey ||
+        e.metaKey ||
+        e.ctrlKey
+      )
+        return
       if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
         toggle()
@@ -367,13 +472,44 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
     else expand(true)
   }
   function exportReport() {
-    const { url, ...data } = review
+    const { url, astraEstimates, ...data } = review
     const link = document.createElement('a')
     link.href = URL.createObjectURL(
       new Blob(
         [
           JSON.stringify(
-            { ...data, truthfulness: 'Inconclusive', limitation: limit, sampleRateHz: 50 },
+            {
+              ...data,
+              captions,
+              appVersion: __SCOPE_RELEASE__,
+              ...(hasAstra
+                ? {
+                    astraAssessment: {
+                      model: 'gpt-6.3-astra',
+                      status: astraEdited
+                        ? 'cleared_after_edit'
+                        : estimates.some((a) => a.lyingConfidence !== null)
+                          ? 'reviewed'
+                          : 'insufficient_evidence',
+                      statements: estimates,
+                      interpretation:
+                        'Self-reported, uncalibrated confidence in deliberate deception. Null means insufficient evidence. No verified accuracy or inference from V3 or source checks.',
+                    },
+                  }
+                : {}),
+              ...(localScores
+                ? {
+                    speechAnalysis: behavior.enabled
+                      ? behavior.report
+                      : speechExport(speechReview.state),
+                  }
+                : {}),
+              factCheck: checks.result ?? null,
+              captionsEdited: captions !== review.captions,
+              truthfulness: 'Inconclusive',
+              limitation: limit,
+              sampleRateHz: 50,
+            },
             null,
             2,
           ),
@@ -398,24 +534,40 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
       }}
     >
       <header>
-        <h1>
-          <img width="36" height="34" src="/scope.svg" alt="" /> Interview Scope
-        </h1>
+        <AppTitle />
         <div className="subject" title={review.name}>
-          {review.name}
+          {review.source ? (
+            <a href={review.source.url} target="_blank" rel="noreferrer">
+              {review.source.site} · {clockText(review.source.start)} · {review.name}{' '}
+              <ExternalLink size={13} />
+            </a>
+          ) : (
+            review.name
+          )}
         </div>
         <div className="actions">
-          <button className="verdict" onClick={() => open('report')} title="View analysis report">
-            <span>Truthfulness</span>
+          <button
+            className="checkLink"
+            onClick={() => document.getElementById('facts')?.scrollIntoView({ behavior: 'smooth' })}
+          >
+            {checks.pending
+              ? tr('Searching…', 'Αναζήτηση…')
+              : tr('Claims', 'Ισχυρισμοί') + ' · ' + (checks.result?.claims.length ?? '—')}
+          </button>
+          <button
+            className="verdict"
+            onClick={() => open('report')}
+            title={tr('View analysis report', 'Αναφορά ανάλυσης')}
+          >
             <em>
               <i />
-              Inconclusive
+              {tr('Report', 'Αναφορά')}
               <ArrowUpRight size={15} />
             </em>
           </button>
           <button className="primary" onClick={() => open('upload')}>
             <UploadIcon size={17} />
-            Upload video
+            {tr('Upload video', 'Νέο βίντεο')}
           </button>
         </div>
       </header>
@@ -433,35 +585,101 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
             }}
             onPlay={() => playState(true)}
             onPause={(e) => {
+              replayEnd.current = null
               playState(false)
               setTime(e.currentTarget.currentTime)
             }}
             onError={() => setMediaError(true)}
-            onEnded={() => {
-              if (panel !== 'inspect') {
+            onEnded={(e) => {
+              if (panel !== 'inspect' && e.currentTarget.ended) {
                 setTime(duration)
                 open('report')
               }
             }}
           />
           <canvas ref={overlay} className={'overlay ' + (!tracking ? 'hide' : '')} />
+          <canvas
+            ref={inset}
+            width="300"
+            height="300"
+            className={'inset ' + (face && tracking ? '' : 'hide')}
+          />
           <button
             className="surface"
-            aria-label={running ? 'Pause video' : 'Play video'}
+            aria-label={
+              running ? tr('Pause video', 'Παύση βίντεο') : tr('Play video', 'Αναπαραγωγή βίντεο')
+            }
             onClick={toggle}
             onDoubleClick={full}
           />
-          <span className="sample">
-            <i />
-            {sample ? 'Saved · GPT-6.3 Astra' : engine === 'Local' ? 'Local analysis' : 'GPT-6.3 Astra'}
-          </span>
-          {mediaError && <p className="error">Unable to play this clip. Try an H.264 MP4.</p>}
+          {(hasAstra || localScores) && (
+            <button
+              className="sample liveRank"
+              title={
+                hasAstra
+                  ? tr('Open Astra estimates', 'Εκτιμήσεις Astra')
+                  : tr('Open statement comparison', 'Άνοιγμα σύγκρισης δηλώσεων')
+              }
+              onClick={hasAstra ? revealAstra : revealSpeech}
+            >
+              <i />
+              {sample
+                ? tr('Saved', 'Αποθήκευση')
+                : engine === 'Local'
+                  ? tr('Local', 'Τοπικά')
+                  : 'Astra'}
+              <span>
+                {hasAstra
+                  ? activeEstimate
+                    ? astraLive(activeEstimate)
+                    : tr('Estimates', 'Εκτιμήσεις')
+                  : liveRank.text}
+              </span>
+              <ArrowUpRight size={13} />
+            </button>
+          )}
+          {tracking && browChange !== undefined && (
+            <span className="browChange">
+              {tr('Brow height', 'Ύψος φρυδιών')} <b>{signed(browChange)}%</b>
+              <small>{tr('vs. clip median', 'από τη διάμεσο')}</small>
+            </span>
+          )}
+          {liveClaim && (
+            <button
+              className={'liveClaim ' + liveClaim.verdict}
+              onClick={() => {
+                video.current?.pause()
+                if (document.fullscreenElement) void document.exitFullscreen()
+                document
+                  .getElementById('claim-' + liveClaim.line)
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+              }}
+            >
+              {tr('Claim · ', 'Ισχυρισμός · ')}
+              {labels[liveClaim.verdict]} <ArrowUpRight size={14} />
+            </button>
+          )}
+          {mediaError && (
+            <p className="error">
+              {tr(
+                'Unable to play this clip. Try an H.264 MP4.',
+                'Η αναπαραγωγή απέτυχε. Δοκιμάστε MP4 H.264.',
+              )}
+            </p>
+          )}
           {showCC && caption && <p className="caption">{caption.text}</p>}
           <div className="controls">
-            <button className="transport" title={running ? 'Pause' : 'Play'} onClick={toggle}>
+            <button
+              className="transport"
+              title={running ? tr('Pause', 'Παύση') : tr('Play', 'Αναπαραγωγή')}
+              onClick={toggle}
+            >
               {running ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
             </button>
-            <button title={muted ? 'Unmute' : 'Mute'} onClick={() => mute(!muted)}>
+            <button
+              title={muted ? tr('Unmute', 'Με ήχο') : tr('Mute', 'Σίγαση')}
+              onClick={() => mute(!muted)}
+            >
               {muted ? <VolumeX /> : <Volume2 />}
             </button>
             <span className="position">
@@ -470,7 +688,7 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
             <div className="spacer" />
             <button
               className="speed"
-              title="Change playback speed"
+              title={tr('Change playback speed', 'Ταχύτητα')}
               onClick={() => {
                 const speeds = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2]
                 const s = speeds[(speeds.indexOf(speed) + 1) % speeds.length]
@@ -482,17 +700,28 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
             </button>
             <button
               aria-pressed={tracking}
-              title="Toggle face overlay"
+              title={tr('Toggle face overlay', 'Πλέγμα προσώπου')}
               onClick={() => setTracking(!tracking)}
             >
               <ScanLine />
             </button>
             {!!captions.length && (
-              <button aria-pressed={showCC} title="Toggle captions" onClick={() => cc(!showCC)}>
+              <button
+                aria-pressed={showCC}
+                title={tr('Toggle captions', 'Υπότιτλοι')}
+                onClick={() => cc(!showCC)}
+              >
                 <Captions />
               </button>
             )}
-            <button title={expanded ? 'Exit fullscreen' : 'Fullscreen'} onClick={full}>
+            <button
+              title={
+                expanded
+                  ? tr('Exit fullscreen', 'Έξοδος από πλήρη οθόνη')
+                  : tr('Fullscreen', 'Πλήρης οθόνη')
+              }
+              onClick={full}
+            >
               {expanded ? <Minimize /> : <Maximize />}
             </button>
           </div>
@@ -502,7 +731,9 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
             <div className="sectionTitle">
               <h3>
                 <Focus />
-                {cue && time < cue.time - 0.05 ? 'Upcoming' : 'Observation'}{' '}
+                {cue && time < cue.time - 0.05
+                  ? tr('Upcoming', 'Στη συνέχεια')
+                  : tr('Observation', 'Παρατήρηση')}{' '}
                 {cue && (
                   <span>
                     {pad(active + 1)} / {pad(cues.length)}
@@ -514,7 +745,11 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
                   {[-1, 1].map((n) => (
                     <button
                       key={n}
-                      title={n < 0 ? 'Previous observation' : 'Next observation'}
+                      title={
+                        n < 0
+                          ? tr('Previous observation', 'Προηγούμενη ένδειξη')
+                          : tr('Next observation', 'Επόμενη ένδειξη')
+                      }
                       onClick={() => seek(cues[advance(active, n)].time)}
                     >
                       {n < 0 ? <ChevronLeft /> : <ChevronRight />}
@@ -528,7 +763,7 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
                 <button
                   className="cueName"
                   onClick={() => inspect(active)}
-                  title="Inspect in slow motion"
+                  title={tr('Inspect in slow motion', 'Προβολή σε αργή κίνηση')}
                 >
                   {cue.title}
                   <ZoomIn />
@@ -541,8 +776,13 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
               </>
             ) : (
               <>
-                <strong>No distinct cues</strong>
-                <p>Try a clear recording with one visible speaker and minimal background noise.</p>
+                <strong>{tr('No distinct cues', 'Χωρίς ενδείξεις')}</strong>
+                <p>
+                  {tr(
+                    'Try a clear recording with one visible speaker and minimal background noise.',
+                    'Δοκιμάστε καθαρή λήψη με έναν ομιλητή και χωρίς θόρυβο.',
+                  )}
+                </p>
               </>
             )}
           </section>
@@ -550,9 +790,9 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
             <div className="sectionTitle">
               <h3>
                 <AudioLines />
-                Voice pitch
+                {tr('Voice pitch', 'Τόνος φωνής')}
               </h3>
-              <small>Clip baseline</small>
+              <small>{tr('Clip baseline', 'Τιμή αναφοράς')}</small>
             </div>
             <Gauge hz={current.hz} db={current.db} base={audio.base} />
           </section>
@@ -560,11 +800,13 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
             <div className="sectionTitle">
               <h3>
                 <ScanFace />
-                Face tracking
+                {tr('Face tracking', 'Πρόσωπο')}
               </h3>
               <small className={face ? 'found' : ''}>
                 <i />
-                {face ? 'Tracking' : trackingError || 'No face'}
+                {face
+                  ? tr('Tracking', 'Ενεργή')
+                  : trackingError || tr('No detection', 'Χωρίς ανίχνευση')}
               </small>
             </div>
             <div className="crops">
@@ -573,7 +815,11 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
                   key={part}
                   onClick={() => inspect(active, part)}
                   disabled={!face}
-                  title={'Inspect ' + part}
+                  title={
+                    part === 'eyes'
+                      ? tr('Inspect eyes', 'Εξέταση ματιών')
+                      : tr('Inspect mouth', 'Εξέταση στόματος')
+                  }
                 >
                   <div className={'crop ' + part}>
                     <canvas
@@ -585,7 +831,9 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
                     {!face && <Focus />}
                   </div>
                   <div className="cropLabel">
-                    {part === 'eyes' ? 'Head tilt' : 'Mouth open'}
+                    {part === 'eyes'
+                      ? tr('Head tilt', 'Κλίση κεφαλιού')
+                      : tr('Mouth open', 'Άνοιγμα στόματος')}
                     <b>
                       {face
                         ? part === 'eyes'
@@ -600,24 +848,49 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
           </section>
         </aside>
       </div>
+      {hasAstra && (
+        <AstraPanel
+          items={estimates}
+          edited={astraEdited}
+          active={activeEstimate}
+          replay={replaySpeech}
+        />
+      )}
+      {localScores && (
+        <SpeechReview
+          {...speechReview}
+          replay={replaySpeech}
+          active={liveRank.id}
+          activeRound={liveRank.index}
+        />
+      )}
+      {engine === 'Local' && (
+        <ChangeMeter
+          reference={review.changeReference}
+          frame={face?.stats}
+          hz={current.hz}
+          help={() => open('method')}
+        />
+      )}
       <Timeline review={review} time={time} active={active} seek={seek} inspect={inspect} />
       <footer>
         {!!cues.length && (
           <button className="guided" onClick={guidedPlay} aria-pressed={guided}>
             <Clapperboard />
-            {guided ? 'Stop close-ups' : 'Play with close-ups'}
+            {guided ? tr('Stop close-ups', 'Διακοπή') : tr('Play with close-ups', 'Με μεγεθύνσεις')}
           </button>
         )}
         <button onClick={() => open('help')}>
           <CircleHelp />
-          How it works
+          {tr('How it works', 'Οδηγίες')}
         </button>
         <button onClick={() => open('report')}>
           <FileText />
-          View report
+          {tr('View report', 'Αναφορά')}
           <ArrowUpRight />
         </button>
       </footer>
+      <FactPanel checks={checks} seek={jumpTo} time={time} language={review.language} />
       {panel && (
         <Modal key={panel} close={close} wide={panel === 'inspect'}>
           {panel === 'upload' && (
@@ -627,45 +900,141 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
               reset={example && !sample ? () => select(example!) : undefined}
             />
           )}
+          {panel === 'method' && <Method />}
           {panel === 'help' && (
             <>
-              <h2>How it works</h2>
+              <h2>{tr('How it works', 'Οδηγίες')}</h2>
               <p>
-                Upload a short clip of one speaker. Play with close-ups restarts the video and pauses at
-                each cue for a slow replay. Click a numbered marker to seek or a close-up to replay a
-                moment at quarter speed. Use the arrow keys to move one second and Space to play or
-                pause.
+                {tr(
+                  'Upload a short clip of one speaker. Play with close-ups restarts the video and pauses at each cue for a slow replay. Click a numbered marker to seek or a close-up to replay a moment at quarter speed. Use the arrow keys to move one second and Space to play or pause.',
+                  'Δοκιμάστε ένα σύντομο βίντεο με έναν ομιλητή. Η αναπαραγωγή με μεγεθύνσεις σταματά σε κάθε ένδειξη για αργή επανάληψη. Επιλέξτε αριθμό για μετάβαση στο σημείο ή κοντινό πλάνο για προβολή σε ταχύτητα 0,25×. Μετακινηθείτε με τα βέλη ή πατήστε το διάστημα για έναρξη και παύση.',
+                )}
               </p>
-              <h4>Voice pitch</h4>
+              <h4>{tr('Voice pitch', 'Τόνος φωνής')}</h4>
               <p>
-                The gauge compares the current estimated pitch with the median of voiced frames. Colored
-                intervals mark levels below −40 dBFS for at least 0.25 seconds. Music, noise and other
-                voices can change these readings.
+                {tr(
+                  'The gauge compares the current estimated pitch with the median of voiced frames. Colored intervals mark levels below −40 dBFS for at least 0.25 seconds. Music, noise and other voices can change these readings.',
+                  'Η ένδειξη συγκρίνει τη συχνότητα της φωνής με τη διάμεση τιμή της στο βίντεο. Οι χρωματιστές περιοχές δείχνουν διαστήματα κάτω από −40 dBFS για τουλάχιστον 0,25 δευτερόλεπτα. Η μουσική, ο θόρυβος και άλλες φωνές επηρεάζουν τις μετρήσεις.',
+                )}
               </p>
-              <h4>Face tracking</h4>
+              <h4>{tr('Face tracking', 'Πρόσωπο')}</h4>
               <p>
-                MediaPipe tracks one face. Head tilt is the eye-line angle. Mouth opening is the gap
-                between the lips as a percentage of the distance between the eyes. Both change with
-                camera angle.
+                {tr(
+                  'MediaPipe tracks one face. Head tilt is the eye-line angle. Mouth opening is the gap between the lips as a percentage of the distance between the eyes. Both change with camera angle.',
+                  'Το MediaPipe παρακολουθεί ένα πρόσωπο. Η κλίση προκύπτει από τη γραμμή των ματιών. Το άνοιγμα των χειλιών μετριέται ως ποσοστό της απόστασης των ματιών. Η γωνία λήψης επηρεάζει και τις δύο μετρήσεις.',
+                )}
               </p>
-              <h4>Analysis</h4>
               <p>
-                Local mode samples facial changes, checks audio and uses Vosk for English captions when
-                installed. Astra reviews the original video and audio for speech and context. Check
-                automatic observations against the recording.
+                {tr(
+                  'Brow height shows the change in eye-to-brow distance relative to the median in this clip. It uses eye spacing for scale. Camera angles, edits and changes of speaker can affect the comparison. It cannot measure honesty.',
+                  'Το ύψος φρυδιών δείχνει την αλλαγή της απόστασης ματιού και φρυδιού από τη διάμεσο του αποσπάσματος, με κλίμακα την απόσταση μεταξύ των ματιών. Η γωνία, το μοντάζ και οι αλλαγές ομιλητή επηρεάζουν την τιμή. Δεν μετρά την ειλικρίνεια.',
+                )}
+              </p>
+              <h4>{tr('Analysis', 'Ανάλυση')}</h4>
+              <p>
+                {tr(
+                  'Local analysis uses Whisper on this Mac. Astra sends video and audio to OpenAI. Online checks use the transcript to search the web. Click Transcript to correct captions and run another check.',
+                  'Το Whisper εκτελείται στον Mac. Το Astra στέλνει βίντεο και ήχο στην OpenAI. Ο έλεγχος ισχυρισμών χρησιμοποιεί τη μεταγραφή για αναζήτηση στο διαδίκτυο. Επιλέξτε «Μεταγραφή» για διορθώσεις και νέο έλεγχο.',
+                )}
               </p>
               <p>{limit}</p>
-              {sample && <a href={source} target="_blank" rel="noreferrer">
-                Sample interview · TIME Studios <ExternalLink size={14} />
-              </a>}
+              {hasAstra && (
+                <button
+                  className="checkLink"
+                  onClick={() => {
+                    close()
+                    void revealAstra()
+                  }}
+                >
+                  {tr('Astra · Lying confidence estimates', 'Astra · Εκτιμήσεις ψέματος')}{' '}
+                  <ArrowUpRight size={15} />
+                </button>
+              )}
+              {sample && (
+                <a href={source} target="_blank" rel="noreferrer">
+                  Sample interview · TIME Studios <ExternalLink size={14} />
+                </a>
+              )}
             </>
           )}
           {panel === 'report' && (
             <>
-              <h3>Analysis report · {sample ? 'Saved Astra review' : engine}</h3>
-              <h2 className="result">Inconclusive</h2>
-              <p>{limit} Independent evidence is needed to verify a claim.</p>
+              <h3>
+                {tr('Analysis report', 'Αναφορά ανάλυσης')} ·{' '}
+                {sample
+                  ? 'Saved Astra review'
+                  : engine === 'Local'
+                    ? tr('Local', 'Τοπικά')
+                    : engine}
+              </h3>
+              <h2 className="result">
+                {checks.pending
+                  ? tr('Checking sources…', 'Αναζήτηση πηγών…')
+                  : checks.result
+                    ? tr('Claims reviewed', 'Έλεγχος ισχυρισμών') + ' · ' + claims.length
+                    : tr('Video review', 'Ανάλυση βίντεο')}
+              </h2>
+              {claims.length > 0 && (
+                <div className="outcomes">
+                  {(Object.keys(labels) as (keyof typeof labels)[]).map((key) => {
+                    const count = claims.filter((c) => c.verdict === key).length
+                    return count > 0 ? (
+                      <span key={key} className={key}>
+                        {labels[key]} · {count}
+                      </span>
+                    ) : null
+                  })}
+                </div>
+              )}
+              <button
+                className="checkLink"
+                onClick={() => {
+                  close()
+                  document.getElementById('facts')?.scrollIntoView({ behavior: 'smooth' })
+                }}
+              >
+                {tr('View checks & transcript', 'Πηγές και μεταγραφή')} <ArrowUpRight size={15} />
+              </button>
+              <p>{limit}</p>
+              {hasAstra && (
+                <button
+                  className="checkLink"
+                  onClick={() => {
+                    close()
+                    void revealAstra()
+                  }}
+                >
+                  {tr('Astra · Lying confidence estimates', 'Astra · Εκτιμήσεις ψέματος')}{' '}
+                  <ArrowUpRight size={15} />
+                </button>
+              )}
+              {localScores && (
+                <button
+                  className="checkLink"
+                  onClick={() => {
+                    close()
+                    document.getElementById('speech-review')?.scrollIntoView({ behavior: 'smooth' })
+                  }}
+                >
+                  {behavior.enabled ? behavior.summary : speechSummary(speechReview.state)}{' '}
+                  <ArrowUpRight size={15} />
+                </button>
+              )}
               <h4>{review.name}</h4>
+              {review.source && (
+                <p>
+                  <a href={review.source.url} target="_blank" rel="noreferrer">
+                    {review.source.site} · {clockText(review.source.start)} –{' '}
+                    {clockText(review.source.start + Math.round(duration))}{' '}
+                    <ExternalLink size={14} />
+                  </a>
+                  <br />
+                  {tr(
+                    'Times below are relative to this clip.',
+                    'Οι χρόνοι μετρούν από την αρχή του αποσπάσματος.',
+                  )}
+                </p>
+              )}
               <p>{review.summary}</p>
               {review.notes.map((n) => (
                 <p key={n}>{n}</p>
@@ -697,26 +1066,43 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
                   }}
                 >
                   <RotateCcw size={16} />
-                  Replay
+                  {tr('Replay', 'Επανάληψη')}
                 </button>
-                <button onClick={exportReport}>
+                <button
+                  onClick={exportReport}
+                  disabled={
+                    checks.pending ||
+                    (localScores &&
+                      (behavior.enabled
+                        ? behavior.pending
+                        : speechReview.state.status === 'pending'))
+                  }
+                >
                   <Download size={17} />
-                  Export JSON
+                  {tr('Export JSON', 'Εξαγωγή JSON')}
                 </button>
               </div>
             </>
           )}
           {panel === 'inspect' && (
             <>
-              <h3>Close-up {focus && pad(inspection + 1) + ' / ' + pad(cues.length)}</h3>
-              <h2>{focus?.title || 'Frame inspection'}</h2>
+              <h3>
+                {tr('Close-up', 'Μεγέθυνση')}{' '}
+                {focus && pad(inspection + 1) + ' / ' + pad(cues.length)}
+              </h3>
+              <h2>{focus?.title || tr('Frame inspection', 'Εξέταση καρέ')}</h2>
               <div className="detailVideo">
                 {trackingError && (
-                  <p className="error">Face tracking is unavailable. Check WebGL support.</p>
+                  <p className="error">
+                    {tr(
+                      'Face tracking is unavailable. Check WebGL support.',
+                      'Δεν είναι δυνατή η ανίχνευση προσώπου. Ελέγξτε το WebGL.',
+                    )}
+                  </p>
                 )}
                 <canvas ref={closeup} width="1120" height="630" />
                 <span>
-                  {running ? '0.25×' : 'Freeze frame'} · {stamp(time, true)}
+                  {running ? '0.25×' : tr('Freeze frame', 'Πάγωμα καρέ')} · {stamp(time, true)}
                 </span>
               </div>
               <div className="detailControls">
@@ -728,7 +1114,7 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
                   }}
                 >
                   {running ? <Pause /> : <Play />}
-                  {running ? 'Pause' : 'Slow replay'}
+                  {running ? tr('Pause', 'Παύση') : tr('Slow replay', 'Αργή επανάληψη')}
                 </button>
                 {(['face', 'eyes', 'mouth'] as const).map((r) => (
                   <button
@@ -741,7 +1127,11 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
                       setRegion(r)
                     }}
                   >
-                    {r}
+                    {r === 'eyes'
+                      ? tr('Eyes', 'Μάτια')
+                      : r === 'mouth'
+                        ? tr('Mouth', 'Στόμα')
+                        : tr('Face', 'Πρόσωπο')}
                   </button>
                 ))}
               </div>
@@ -753,11 +1143,13 @@ function Player({ review, setReview }: { review: Review; setReview: (r: Review) 
               )}
               <div className="reportActions">
                 <button className="primary" onClick={close}>
-                  {automatic ? 'Skip close-up' : 'Back to interview'}
+                  {automatic
+                    ? tr('Skip close-up', 'Παράλειψη')
+                    : tr('Back to interview', 'Επιστροφή')}
                 </button>
                 {cues.length > 1 && (
                   <button onClick={() => inspect(advance(inspection < 0 ? active : inspection, 1))}>
-                    Next cue
+                    {tr('Next cue', 'Επόμενο')}
                     <ChevronRight />
                   </button>
                 )}

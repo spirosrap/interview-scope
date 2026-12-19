@@ -1,0 +1,144 @@
+.astraPanel {
+  order: 1;
+  margin: 18px 0 0;
+  padding: 18px 20px;
+  background: linear-gradient(135deg, #131f33, #0a1624 80%);
+  border: 1px solid #324867;
+  border-radius: 12px;
+  min-width: 0;
+  color: #e3efff;
+}
+.astraHeading,
+.astraReplay,
+.astraEvidence {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.astraHeading {
+  flex-wrap: wrap;
+  color: #93ceff;
+}
+.astraHeading h2 {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+  color: #eaf4ff;
+  margin: 0;
+}
+.astraHeading span {
+  border: 1px solid #385573;
+  border-radius: 6px;
+  padding: 4px 7px;
+  font-size: 11px;
+}
+.astraHeading b {
+  margin-left: auto;
+  font-size: 12px;
+}
+.astraPanel p {
+  font-size: 13px;
+  color: #acbfd6;
+  line-height: 1.55;
+  margin: 8px 0 2px;
+}
+.astraRows {
+  display: grid;
+  gap: 8px;
+  max-height: 410px;
+  overflow: auto;
+  margin-top: 13px;
+}
+.astraRows article {
+  display: grid;
+  grid-template-columns: 145px minmax(0, 1fr);
+  gap: 18px;
+  padding: 14px;
+  border: 1px solid #293e54;
+  background: #081522;
+  border-radius: 9px;
+}
+.astraRows article[aria-current='true'] {
+  border-color: #86cafa;
+  background: #0d2439;
+}
+.astraScore {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  color: #b2c5d9;
+  font-size: 12px;
+}
+.astraScore strong {
+  font: 500 24px var(--mono);
+  color: #94daff;
+}
+.astraScore div {
+  height: 5px;
+  border-radius: 6px;
+  background: #1e3547;
+  overflow: hidden;
+}
+.astraScore i {
+  display: block;
+  height: 100%;
+  background: #83c4f6;
+}
+.astraReplay {
+  font: 500 12px var(--mono);
+  color: #8ed5fb;
+  text-align: left;
+  align-items: baseline;
+  line-height: 1.5;
+}
+.astraReplay span {
+  font:
+    500 14px/1.45 Inter,
+    sans-serif;
+  color: #e2edf7;
+  overflow-wrap: anywhere;
+}
+.astraReplay svg {
+  flex-shrink: 0;
+}
+.astraReplay:hover span {
+  text-decoration: underline;
+}
+.astraEvidence {
+  align-items: baseline;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #9fb9d9;
+  margin-top: 7px;
+}
+.astraEvidence .astraReplay span {
+  font-size: 13px;
+  color: #bfd2e9;
+}
+.astraPanel .astraMissing {
+  color: #ffc598;
+}
+@media (max-width: 680px) {
+  .astraPanel {
+    padding: 12px;
+  }
+  .astraRows article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .astraScore {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .astraScore div {
+    flex: 1;
+  }
+  .astraHeading b {
+    margin-left: 0;
+  }
+  .astraReplay {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}

@@ -1,5 +1,5 @@
 import { FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision'
-import { clamp, signed } from './metrics'
+import { clamp } from './metrics'
 import type { Scan } from './metrics'
 
 let model: Promise<FaceLandmarker> | undefined
@@ -17,6 +17,7 @@ type Point = { x: number; y: number }
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 const mid = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
 const patch = document.createElement('canvas')
+const patchCtx = patch.getContext('2d', { willReadFrequently: true })!
 export function track(detector: FaceLandmarker, video: HTMLVideoElement) {
   const { videoWidth: w, videoHeight: h } = video
   let landmarks = detector.detect(video).faceLandmarks[0]
@@ -24,16 +25,24 @@ export function track(detector: FaceLandmarker, video: HTMLVideoElement) {
     y = 0,
     width = w,
     height = h
-  // Retry smaller fields of view for a distant face in a wide interview shot.
+  const retry = (cx: number, cy: number, side: number) => {
+    width = height = Math.min(w, h, Math.round(side))
+    x = clamp(Math.round(cx - width / 2), 0, w - width)
+    y = clamp(Math.round(cy - height / 2), 0, h - height)
+    // Smoothing a side panel reduces interference from burned-in graphics.
+    const size = Math.min(128, width)
+    if (patch.width !== size) patch.width = patch.height = size
+    patchCtx.imageSmoothingQuality = 'high'
+    patchCtx.drawImage(video, x, y, width, height, 0, 0, size, size)
+    landmarks = detector.detect(patch).faceLandmarks[0]
+  }
+  // The detector still has to find a face in this frame on every retry.
   if (!landmarks && w > h * 1.3) {
-    width = height = h
-    patch.width = patch.height = Math.min(512, h)
-    for (const edge of [w - h, 0]) {
-      x = edge
-      patch.getContext('2d')!.drawImage(video, x, 0, h, h, 0, 0, patch.width, patch.height)
-      landmarks = detector.detect(patch).faceLandmarks[0]
-      if (landmarks) break
-    }
+    retry(w * 0.25, h / 2, h)
+    if (!landmarks) retry(w * 0.75, h / 2, h)
+  } else if (!landmarks && h > w * 1.3) {
+    retry(w / 2, h * 0.36, w)
+    if (!landmarks) retry(w / 2, h * 0.68, w)
   }
   if (!landmarks) return null
   const points = landmarks.map((p) => ({ x: x + p.x * width, y: y + p.y * height }))
@@ -42,6 +51,7 @@ export function track(detector: FaceLandmarker, video: HTMLVideoElement) {
   const eyes = mid(left, right),
     mouth = mid(points[13], points[14])
   const unit = distance(left, right)
+  if (!Number.isFinite(unit) || unit < 4) return null
   const stats: Scan = {
     time: video.currentTime,
     tilt: (Math.atan2(right.y - left.y, right.x - left.x) * 180) / Math.PI,
@@ -52,7 +62,7 @@ export function track(detector: FaceLandmarker, video: HTMLVideoElement) {
 }
 export type Face = NonNullable<ReturnType<typeof track>>
 const aqua = '#64f6ea',
-  lime = '#d3ff58',
+  lime = '#70deff',
   peach = '#ffb28c'
 type Ctx = CanvasRenderingContext2D
 function line(ctx: Ctx, color: string, pts: Point[], dots = false, width = 1.6) {
@@ -157,43 +167,75 @@ export function drawOverlay(canvas: HTMLCanvasElement, f: Face) {
     lime,
     2.5 * scale,
   )
-  const side = eyes.x > w * 0.45 ? -1 : 1
-  function callout(anchor: Point, dy: number, color: string, text: string) {
-    ctx.font = '600 ' + Math.round(18 * scale) + 'px "IBM Plex Mono", monospace'
-    const bw = ctx.measureText(text).width + 28 * scale,
-      bh = 36 * scale
-    const x = clamp(center + side * (size * 1.95 + 54 * scale), bw / 2 + 10, w - bw / 2 - 10)
-    const y = clamp(anchor.y + dy * size, bh, h - bh)
-    const end = x - (side * bw) / 2
-    line(
-      ctx,
-      color,
-      [anchor, { x: anchor.x + side * 0.77 * size, y }, { x: end, y }],
-      false,
-      1.65 * scale,
-    )
-    ctx.fillStyle = 'rgba(5,15,18,.93)'
-    ctx.beginPath()
-    ctx.roundRect(x - bw / 2, y - bh / 2, bw, bh, 5 * scale)
-    ctx.fill()
-    ctx.fillStyle = color
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(text, x, y)
+  ctx.restore()
+  mesh(ctx, f, scale, false)
+}
+
+// Connect a sparse subset of actual MediaPipe points to keep the video legible.
+const paths = [
+  [
+    10, 109, 67, 103, 54, 21, 127, 234, 93, 132, 58, 172, 136, 150, 149, 176, 148, 152, 377, 400, 378,
+    379, 365, 397, 288, 361, 323, 454, 356, 251, 284, 332, 297, 338, 10,
+  ],
+  [70, 63, 105, 66, 107, 168, 336, 296, 334, 293, 300],
+  [33, 160, 158, 133, 153, 144, 33],
+  [263, 387, 385, 362, 380, 373, 263],
+  [61, 40, 37, 0, 267, 270, 291, 321, 314, 17, 84, 91, 61],
+  [61, 13, 291, 14, 61],
+  [10, 151, 168, 6, 1, 2, 0, 13],
+  [14, 17, 200, 152],
+  [98, 1, 327, 2, 98],
+  [127, 70, 103, 105, 67, 66, 109, 151, 107, 6, 133, 98, 205, 61, 172, 205, 33, 127],
+  [356, 300, 332, 334, 297, 296, 338, 151, 336, 6, 362, 327, 425, 291, 397, 425, 263, 356],
+  [234, 33, 70, 160, 105, 158, 66, 133, 107],
+  [454, 263, 300, 387, 334, 385, 296, 362, 336],
+  [234, 205, 93],
+  [454, 425, 323],
+  [132, 205, 144, 98, 153, 205],
+  [361, 425, 373, 327, 380, 425],
+  [61, 98, 37, 2, 267, 327, 291],
+  [136, 61, 150, 91, 200, 84, 176, 200, 149],
+  [365, 291, 379, 321, 200, 314, 400, 200, 378],
+  [176, 152, 400],
+]
+const nodes = [...new Set(paths.flat())]
+function mesh(ctx: Ctx, face: Face, scale: number, detail: boolean) {
+  const points = face.points
+  ctx.save()
+  ctx.strokeStyle = detail ? '#82f3f3aa' : '#7bffef80'
+  ctx.lineWidth = scale * (detail ? 1.45 : 1.1)
+  ctx.beginPath()
+  for (const [first, ...rest] of paths) {
+    ctx.moveTo(points[first].x, points[first].y)
+    for (const id of rest) ctx.lineTo(points[id].x, points[id].y)
   }
-  callout(side < 0 ? left : right, -0.68, aqua, signed(Math.round(stats.tilt)) + '°')
-  line(ctx, aqua, [left, right], true, 2.65 * scale)
-  callout(points[side < 0 ? 61 : 291], 0.51, peach, 'MOUTH')
-  bracket(
-    ctx,
-    mouth.x,
-    mouth.y,
-    distance(points[61], points[291]) + size * 0.45,
-    Math.max(size * 0.61, distance(points[0], points[17]) * 1.35),
-    8 * scale,
-    peach,
-    1.6 * scale,
-  )
-  line(ctx, peach, [points[61], points[291]], true, 1.7 * scale)
+  ctx.stroke()
+  ctx.fillStyle = '#befff7'
+  ctx.beginPath()
+  for (const n of nodes) {
+    const r = scale * (detail ? 3.3 : 2.1)
+    const { x, y } = points[n]
+    ctx.moveTo(x + r, y)
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+  }
+  ctx.fill()
+  ctx.restore()
+}
+export function drawInset(canvas: HTMLCanvasElement, face: Face) {
+  const ctx = canvas.getContext('2d')!
+  const p = nodes.map((i) => face.points[i])
+  const xs = p.map((pt) => pt.x),
+    ys = p.map((pt) => pt.y)
+  const left = Math.min(...xs),
+    top = Math.min(...ys)
+  const w = Math.max(...xs) - left,
+    h = Math.max(...ys) - top
+  const zoom = 244 / Math.max(w, h, 1)
+  ctx.clearRect(0, 0, 300, 300)
+  ctx.save()
+  ctx.translate(150, 150)
+  ctx.scale(zoom, zoom)
+  ctx.translate(-left - w / 2, -top - h / 2)
+  mesh(ctx, face, 1 / zoom, true)
   ctx.restore()
 }
