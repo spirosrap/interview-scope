@@ -66,6 +66,9 @@ const server = createServer(async (req, res) => {
   if (req.headers.origin !== 'http://' + req.headers.host || req.headers['x-scope'] !== name)
     return send(403, { error: 'origin' })
   if (['check', 'astra'].includes(name) && !key) return send(503, { error: 'key' })
+  const version = req.headers['x-astra-version'] ?? 'standard'
+  if (name === 'astra' && !['standard', 'v2'].includes(version))
+    return send(400, { error: 'Invalid Astra version' })
   const effort = req.headers['x-astra-effort'] ?? defaultEffort
   if (name === 'astra' && !isEffort(effort)) return send(400, { error: 'Invalid reasoning effort' })
   if (busy.has(name)) return send(429, { error: 'busy' })
@@ -77,7 +80,7 @@ const server = createServer(async (req, res) => {
   res.on('close', () => controller.abort())
   const signal = AbortSignal.any([
     controller.signal,
-    AbortSignal.timeout(name === 'check' ? 120000 : 300000),
+    AbortSignal.timeout(name === 'check' ? 120000 : name === 'astra' && version === 'v2' ? 900000 : 300000),
   ])
   try {
     const data = []
@@ -121,7 +124,7 @@ const server = createServer(async (req, res) => {
       return send(200, { claims, checkedAt: new Date().toISOString() })
     }
     const question = decodeURIComponent(req.headers['x-question'] || '').slice(0, 300)
-    send(200, await analyze(key, new Blob(data, { type }), question, signal, fetch, lang, effort))
+    send(200, await analyze(key, new Blob(data, { type }), question, signal, fetch, lang, effort, version))
   } catch (err) {
     if (name === 'rank')
       return send(err instanceof SyntaxError ? 400 : 503, { error: 'rank' })

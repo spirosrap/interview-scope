@@ -110,6 +110,7 @@ export function UsageSummary({ usage: u }: { usage?: AstraUsage }) {
       <div className="usageDetail">
         <div className="usageModel">
           <strong>{u.model}</strong>
+          {u.requests && <span>Astra V2 · {u.requests} {tr('requests', 'αιτήματα')}</span>}
           {u.frames !== undefined && (
             <span>
               {display(u.frames)} {tr('frames', 'καρέ')}
@@ -136,8 +137,8 @@ export function UsageSummary({ usage: u }: { usage?: AstraUsage }) {
         </dl>
         <p>
           {tr(
-            'OpenAI includes reasoning in output and cached tokens in input. These counts cover only this Astra request. Web checks are separate.',
-            'Η έξοδος περιλαμβάνει τον συλλογισμό και η είσοδος τα αποθηκευμένα token. Οι μετρήσεις αφορούν μόνο αυτό το αίτημα Astra. Ο έλεγχος πηγών γίνεται χωριστά.',
+            'OpenAI includes reasoning in output and cached tokens in input. These counts cover all requests in this Astra review. Web checks are separate.',
+            'Η έξοδος περιλαμβάνει τον συλλογισμό και η είσοδος τα αποθηκευμένα token. Οι μετρήσεις αφορούν μόνο τα αιτήματα αυτής της ανάλυσης Astra. Ο έλεγχος πηγών γίνεται χωριστά.',
           )}
         </p>
       </div>

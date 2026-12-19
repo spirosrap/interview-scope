@@ -5,6 +5,7 @@ export type AstraEstimate = Caption & {
   reason: string
   basis?: 'statement' | 'linked' | 'repeated'
   evidence?: Caption
+  review?: { support: string; challenge: string; checkable: string; alternative: string }
 }
 
 // Match quotes to unique, time-aligned transcript spans. Do not attach an
@@ -61,14 +62,19 @@ export function alignEstimates(raw: unknown, captions: Caption[]): AstraEstimate
       !overlaps(proof) &&
       normalize(x.evidenceQuote) === normalize(proof.text) &&
       (!sameWords || x.basis === 'linked')
+    const review = x.review && ['support','challenge','checkable','alternative'].every(k =>
+      typeof x.review[k] === 'string' && x.review[k].length <= 600)
+      ? { review: { support: x.review.support, challenge: x.review.challenge,
+          checkable: x.review.checkable, alternative: x.review.alternative } } : {}
     if (valid && single) {
-      out.set(line, { ...line, lyingConfidence: p, reason, basis: 'statement' })
+      out.set(line, { ...line, lyingConfidence: p, reason, ...review, basis: 'statement' })
     } else if (valid && linked && proof) {
       out.set(line, {
         ...line,
         lyingConfidence: p,
         reason,
         basis: sameWords ? 'repeated' : 'linked',
+        ...review,
         evidence: { ...proof },
       })
     } else {

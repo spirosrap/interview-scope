@@ -20,6 +20,12 @@ Choose **Try the archive test** on the start screen to open [the 15 examples](be
 
 Στην τοπική λειτουργία, κάτω από το βίντεο, πατήστε **Μεταβολή σημάτων** για τον τύπο και τις πηγές. Στο **Μόνο πρόσωπο** η ένδειξη είναι η μεσαία από τρεις μετρήσεις. Στο **Πρόσωπο + τόνος** είναι ο μέσος όρος των δύο μεσαίων μετρήσεων. Όταν ο τόνος δεν μετριέται, η συνολική ένδειξη μένει κενή σε αυτή τη λειτουργία. Η **Προσομοίωση** εμφανίζει φανταστικά ποσοστά «Αλήθεια» και «Ψέμα» μόνο για οπτική επίδειξη. Η ένδειξη σβήνει όταν δεν εντοπίζεται πρόσωπο. Ο έλεγχος πηγών αφορά συγκεκριμένους ισχυρισμούς. Οι παύσεις, η φωνή και οι κινήσεις του προσώπου δεν αρκούν για να διαπιστώσουμε αν κάποιος λέει ψέματα.
 
+## Astra V2 · Experimental / Πειραματική
+
+On the video input screen choose **GPT-6.3 Astra → Review method → Astra V2 · Experimental**. The app sends one upload and makes up to four paid model requests for transcription, two opposing readings and a final review. A 50% estimate means undecided. Standard stays selected by default. V2 tied on ten of 12 new game pairs. The [experiment](https://github.com/spirosrap/interview-scope-research/blob/main/ASTRA_V2.md) tested pairs at High. It does not establish accuracy for individual interviews.
+
+Στην οθόνη εισαγωγής βίντεο επιλέξτε **GPT-6.3 Astra → Μέθοδος ανάλυσης → Astra V2 · Πειραματική**. Η εφαρμογή ανεβάζει το βίντεο μία φορά και κάνει έως τέσσερα αιτήματα με χρέωση για τη μεταγραφή, δύο αντίθετες ερμηνείες και την τελική αξιολόγηση. Το 50% σημαίνει ότι το Astra δεν καταλήγει σε συμπέρασμα. Η **Βασική** μέθοδος παραμένει προεπιλεγμένη. Στη δοκιμή με υψηλό επίπεδο συλλογισμού, το V2 έδωσε ισοπαλία σε δέκα από τα δώδεκα νέα ζεύγη δηλώσεων. Η δοκιμή δεν τεκμηριώνει την ακρίβεια των εκτιμήσεων σε συνεντεύξεις.
+
 ## Astra reasoning and usage · Συλλογισμός και χρήση
 
 Select the reasoning level under **GPT-6.3 Astra**, or after loading an archive excerpt. Medium is the default. The choice is saved locally. Max can take several minutes. Open **Astra usage** to check which effort the API reported, token totals and media reads. The report includes these counts even when Astra has insufficient evidence. The archive keeps the last successful usage record per scored clip. Web checks are separate.

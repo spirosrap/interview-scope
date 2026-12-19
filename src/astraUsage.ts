@@ -16,6 +16,7 @@ export type AstraUsage = {
   cached?: number
   frames?: number
   audio?: boolean
+  requests?: number
 }
 
 function count(n: unknown): n is number {
@@ -43,6 +44,7 @@ export function readUsage(value: unknown): AstraUsage | undefined {
     output: u.output,
     total: u.total,
   }
+  if (u.requests === 1 || u.requests === 4) usage.requests = u.requests
   if (isEffort(u.effort)) usage.effort = u.effort
   if (count(u.reasoning) && u.reasoning <= u.output) usage.reasoning = u.reasoning
   if (count(u.cached) && u.cached <= u.input) usage.cached = u.cached

@@ -47,7 +47,7 @@ export function AstraPanel({
       <div className="astraHeading">
         <Sparkles size={19} />
         <h2>
-          {tr(
+          {usage?.requests ? tr('Astra V2 · Statement review', 'Astra V2 · Ανάλυση δηλώσεων') : tr(
             'Astra · Confidence the speaker was lying',
             'Astra · Βεβαιότητα ότι ο ομιλητής είπε ψέματα',
           )}
@@ -109,6 +109,15 @@ export function AstraPanel({
                 )}
                 {timeButton(a)}
                 {a.reason && <p>{a.reason}</p>}
+                {a.review && (
+                  <details className="astraArguments">
+                    <summary>{tr('Compare both readings', 'Σύγκριση των δύο αναγνώσεων')}</summary>
+                    <p><b>{tr('For', 'Υπέρ')}</b> · {a.review.support}</p>
+                    <p><b>{tr('Against', 'Κατά')}</b> · {a.review.challenge}</p>
+                    <p><b>{tr('Checkable detail', 'Επαληθεύσιμο στοιχείο')}</b> · {a.review.checkable}</p>
+                    <p><b>{tr('Alternative', 'Εναλλακτική εξήγηση')}</b> · {a.review.alternative}</p>
+                  </details>
+                )}
                 {a.evidence && (
                   <div className="astraEvidence">
                     <b>{tr('Replay context', 'Ακούστε τα συμφραζόμενα')}</b>

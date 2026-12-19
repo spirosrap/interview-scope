@@ -1,3 +1,4 @@
+import { runV2 } from './astraV2.mjs'
 import { defaultEffort, isEffort, readUsage } from './src/astraUsage.ts'
 
 export function responseUsage(result, requested) {
@@ -63,7 +64,9 @@ export async function analyze(
   request = fetch,
   lang = 'en',
   effort = defaultEffort,
+  version = 'standard',
 ) {
+  if (!['standard','v2'].includes(version)) throw new Error('Invalid Astra version')
   if (!isEffort(effort)) throw new Error('Invalid reasoning effort')
   const headers = { Authorization: 'Bearer ' + key }
   const api = 'https://api.openai.com/v1/'
@@ -93,6 +96,39 @@ export async function analyze(
   const upload = await post('files', form)
   const id = encodeURIComponent(upload.id)
   try {
+    if (version === 'v2') {
+      const usage = []
+      const argumentsByRole = new Map()
+      const review = await runV2(async (name, body) => {
+        const res = await post('responses', JSON.stringify(body), true)
+        const u = responseUsage(res, effort)
+        usage.push(u)
+        const raw = res.output.flatMap(o => o.content || []).find(c => c.type === 'output_text')
+        if (res.status !== 'completed' || !raw?.text) throw Error('Incomplete Astra V2 review')
+        const output = JSON.parse(raw.text)
+        if (name === 'support' || name === 'challenge') argumentsByRole.set(name, output.notes)
+        return output
+      }, { file: upload.id, effort, lang, question })
+      for (const estimate of review.estimates) {
+        const index = review.captions.findIndex(c => c.start === estimate.start && c.text === estimate.quote)
+        if (index < 0) continue
+        const notes = role => argumentsByRole.get(role)?.filter(x => x.id === String(index + 1))
+        const a = notes('support'), b = notes('challenge')
+        if (a?.length === 1 && b?.length === 1) {
+          estimate.review = { support: a[0].logic, challenge: b[0].logic,
+            checkable: b[0].checkable, alternative: a[0].alternative }
+        }
+      }
+      const sum = field => usage.every(u => u?.[field] !== undefined)
+        ? usage.reduce((n, u) => n + u[field], 0) : undefined
+      const combined = usage.every(u => u && u.model === usage[0].model) ? {
+        ...usage[0], requests: usage.length,
+        effort: usage.every(u => u.effort === effort) ? effort : undefined,
+        input: sum('input'), output: sum('output'), total: sum('total'),
+        reasoning: sum('reasoning'), cached: sum('cached'),
+      } : undefined
+      return { ...review, version, usage: combined }
+    }
     const result = await post(
       'responses',
       JSON.stringify({

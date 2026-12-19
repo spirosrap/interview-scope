@@ -9,6 +9,8 @@ import { makeVideo } from './synthetic-video.mjs'
 const base = process.env.APP || 'http://127.0.0.1:52390'
 const lang = process.env.LOCALE || 'el'
 const el = lang === 'el'
+const v2 = process.env.V2 === '1'
+const usage = {...demoUsage('max'), ...(v2 ? {requests:4} : {})}
 const browser = process.env.WEBKIT
   ? await webkit.launch({ executablePath: process.env.WEBKIT })
   : await chromium.launch({
@@ -71,10 +73,12 @@ try {
         },
       })
     if (url.pathname === '/api/analyze') {
+      assert.equal(route.request().headers()['x-astra-version'], v2 ? 'v2' : undefined)
+      if (v2) estimates[0].review = {support:'Consistent',challenge:'Unclear',alternative:'Error',checkable:'Time'}
       calls.push(route.request().headers()['x-ui'])
       assert.equal(route.request().headers()['x-astra-effort'], 'max')
       return route.fulfill({
-        json: { summary: 'Synthetic test', usage: demoUsage('max'), captions, estimates, cues: [] },
+        json: { summary: 'Synthetic test', usage, captions, estimates, cues: [] },
       })
     }
     if (
@@ -96,7 +100,7 @@ try {
   assert.equal(await page.locator('.modes button:last-child').getAttribute('aria-pressed'), 'true')
   assert.equal(await page.locator('.modelSwitch').count(), 0)
   assert.match(await page.locator('.analyze').innerText(), /Paid upload|Με χρέωση/)
-  const picker = page.locator('.effortPicker select')
+  const picker = page.locator('.effortPicker select').last()
   assert.equal(await picker.inputValue(), 'medium')
   assert.deepEqual(
     await picker.locator('option').evaluateAll((options) => options.map((x) => x.value)),
@@ -109,6 +113,10 @@ try {
   await page.locator('.modes button').first().click()
   assert.equal(await picker.count(), 0)
   await page.locator('.modes button').last().click()
+  if (v2) {
+    await page.locator('.effortPicker select').first().selectOption('v2')
+    assert.match(await page.locator('.analyze').innerText(), /V2/)
+  }
   const url = page.locator('input[type=url]')
   await url.fill('https://youtu.be/Example1234')
   await url.press('Enter')
@@ -120,6 +128,11 @@ try {
   await page.locator('input[type=file]').setInputFiles(video)
   await page.locator('.analyze').click()
   await panel.waitFor({ timeout: 60000 })
+  if (v2) {
+    await page.locator('.astraArguments summary').click()
+    assert.match(await page.locator('.astraArguments').innerText(), /Consistent/)
+    assert.match(await panel.locator('h2').innerText(), /V2/)
+  }
   assert.match(await panel.locator('.astraUsage summary').innerText(), /Max|Μέγιστο/)
   await panel.locator('.astraUsage summary').click()
   assert.match(await panel.locator('.usageDetail').innerText(), /gpt-6.3-astra/)
@@ -169,7 +182,7 @@ try {
   })
   await page.waitForFunction(() => document.querySelector('video').paused)
   const before = await exported()
-  assert.deepEqual(before.usage, demoUsage('max'))
+  assert.deepEqual(before.usage, usage)
   assert.equal(before.status, 'reviewed')
   assert.deepEqual(
     before.statements.map((s) => s.lyingConfidence),

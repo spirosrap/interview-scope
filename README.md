@@ -18,6 +18,12 @@ With an API key configured, **GPT-6.3 Astra** opens by default. It gives a tenta
 
 In a [12-clip test](https://github.com/spirosrap/interview-scope-research/blob/main/ASTRA_ESTIMATE.md), all 12 target answers received percentages. Six were neutral and six were below 50%. None of the six contradicted statements scored above 50%. This version improves the availability of estimates. The test provides no evidence that it can reliably detect lies.
 
+### Optional Astra V2 review
+
+On the upload screen, choose **GPT-6.3 Astra → Review method → Astra V2 · Experimental**. One upload uses up to four paid model requests. Astra transcribes the clip, gives two independent readings of the words, then weighs both arguments. Open a statement to see the reasoning, a detail to check and an alternative explanation. Expressions and vocal delivery are for replay only. Web fact-checking remains separate.
+
+Standard stays selected by default. In the [paired game pilot](https://github.com/spirosrap/interview-scope-research/blob/main/ASTRA_V2.md) at High, V2 decided two of 12 new pairs and got one right. The earlier combined benchmark decided ten and got seven right. The app reviews individual claims without a known false answer. The game results cannot validate those percentages.
+
 ### Reasoning and API usage
 
 Choose **Astra reasoning** before sending a video. The app remembers Low, Medium, High, Extra high or Max on this device. Medium is the default. Max can take several minutes and use substantially more tokens. Increasing effort cannot supply evidence missing from the clip.

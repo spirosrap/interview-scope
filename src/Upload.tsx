@@ -36,6 +36,7 @@ export function Upload({
 }) {
   const [status, setStatus] = useState<Status>()
   const [effort, setEffort] = useEffort()
+  const [v2, setV2] = useState(false)
   const [preferV3, setV3] = useState(true)
   const v3 = !!status?.behavior && preferV3
   const [choice, setMode] = useState<Mode>()
@@ -102,6 +103,7 @@ export function Upload({
         setProgress,
         language,
         effort,
+        v2,
       )
       if (job.signal.aborted) {
         URL.revokeObjectURL(result.url)
@@ -319,6 +321,19 @@ export function Upload({
             </button>
           ))}
         </div>
+        {mode === 'Astra' && (
+          <div className="effortPicker">
+            <label>
+              <Sparkles size={17} aria-hidden="true" />
+              <span>{tr('Review method', 'Μέθοδος ανάλυσης')}</span>
+              <select value={v2 ? 'v2' : 'standard'} onChange={e => setV2(e.target.value === 'v2')}>
+                <option value="standard">{tr('Standard', 'Βασική')}</option>
+                <option value="v2">{tr('Astra V2 · Experimental', 'Astra V2 · Πειραματική')}</option>
+              </select>
+            </label>
+            {v2 && <small>{tr('One upload, up to four paid requests. Two independent readings and a final review may take several minutes.', 'Μία αποστολή, έως τέσσερα αιτήματα με χρέωση. Οι δύο ανεξάρτητες αναγνώσεις και η τελική αξιολόγηση μπορεί να χρειαστούν λίγα λεπτά.')}</small>}
+          </div>
+        )}
         {mode === 'Astra' && <EffortPicker value={effort} onChange={setEffort} />}
         <p>
           {mode === 'Astra'
@@ -344,7 +359,7 @@ export function Upload({
             <Sparkles size={18} />
             <div>
               <b>
-                {tr(
+                {v2 ? tr('Astra V2 · Evidence for and against', 'Astra V2 · Στοιχεία υπέρ και κατά') : tr(
                   'Astra · Lying confidence per statement',
                   'Astra · Εκτίμηση ψέματος ανά δήλωση',
                 )}
@@ -451,7 +466,7 @@ export function Upload({
             {progress}
           </>
         ) : mode === 'Astra' ? (
-          tr('Analyze with Astra · Paid upload', 'Ανάλυση με Astra · Με χρέωση')
+          v2 ? tr('Analyze with Astra V2 · Paid', 'Ανάλυση με Astra V2 · Με χρέωση') : tr('Analyze with Astra · Paid upload', 'Ανάλυση με Astra · Με χρέωση')
         ) : willCheck ? (
           tr('Analyze & fact-check', 'Ανάλυση και έλεγχος πηγών')
         ) : (

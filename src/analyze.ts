@@ -114,7 +114,7 @@ function waitFor(video: HTMLVideoElement, event: string, signal: AbortSignal): P
   })
 }
 export async function serverReview(
-  file: File, question: string, signal: AbortSignal, effort: Effort = defaultEffort,
+  file: File, question: string, signal: AbortSignal, effort: Effort = defaultEffort, v2 = false,
 ): Promise<Speech & { estimates?: unknown; usage?: AstraUsage }> {
   const response = await fetch('/api/analyze', {
     method: 'POST',
@@ -124,6 +124,7 @@ export async function serverReview(
       'Content-Type': file.name.toLowerCase().endsWith('.webm') ? 'video/webm' : 'video/mp4',
       'X-Scope': 'astra',
       'X-Astra-Effort': effort,
+      ...(v2 ? { 'X-Astra-Version': 'v2' } : {}),
       'X-UI': ui,
       'X-Question': encodeURIComponent(question),
     },
@@ -146,6 +147,7 @@ export async function analyze(
   progress: (msg: string) => void,
   language: Language = 'auto',
   effort: Effort = defaultEffort,
+  v2 = false,
 ): Promise<Review> {
   if (!/\.(mp4|webm|mov)$/i.test(file.name) || file.size > 100 * 1024 * 1024)
     throw new Error(
@@ -239,8 +241,8 @@ export async function analyze(
     const browMedian = browBaseline(frames)
     const changeReference = buildReference(frames, audio)
     if (engine === 'Astra') {
-      progress(tr('Astra is reviewing the video and audio…', 'Το Astra αναλύει το βίντεο και τον ήχο…'))
-      const { summary, captions: rawCaptions, cues, estimates, usage } = await serverReview(file, question, signal, effort)
+      progress(v2 ? tr('Astra V2 is transcribing and comparing both arguments…', 'Το Astra V2 μεταγράφει και συγκρίνει τα επιχειρήματα…') : tr('Astra is reviewing the video and audio…', 'Το Astra αναλύει το βίντεο και τον ήχο…'))
+      const { summary, captions: rawCaptions, cues, estimates, usage } = await serverReview(file, question, signal, effort, v2)
       const captions = rawCaptions
         .filter((c) => Number.isFinite(c.start) && Number.isFinite(c.end) && c.start >= 0 && c.start < duration && c.end > c.start)
         .map(c=>({...c,end:Math.min(c.end,duration)}))
