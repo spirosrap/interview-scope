@@ -120,6 +120,36 @@ export function pickStreams(info, site) {
   return [video, audio[0]]
 }
 
+export function streamInputs(streams, clip) {
+  return streams.flatMap((f) => {
+    const ua = f.http_headers?.['User-Agent']
+    return [
+      '-ss',
+      String(clip.start),
+      '-rw_timeout',
+      '20000000',
+      '-protocol_whitelist',
+      'https,tls,tcp',
+      // A newly listed public YouTube stream can briefly return 403. FFmpeg
+      // resets its HTTP options after each input, including separate audio.
+      ...(clip.site === 'YouTube'
+        ? [
+            // Keep range reads bounded even on long recordings.
+            '-request_size', String(4 * 1024 * 1024),
+            '-reconnect', '1',
+            '-reconnect_on_network_error', '1',
+            '-reconnect_on_http_error', '403,502,503,504',
+            '-reconnect_max_retries', '3',
+            '-reconnect_delay_max', '3',
+          ]
+        : []),
+      ...(ua && !/[\r\n]/.test(ua) ? ['-user_agent', ua] : []),
+      '-i',
+      f.url,
+    ]
+  })
+}
+
 export async function getClip(body, signal) {
   const clip = validateRequest(body)
   if (!linksReady) fail('tools')
@@ -160,20 +190,6 @@ export async function getClip(body, signal) {
     const streams = pickStreams(info, clip.site)
     const total = Number.isFinite(info.duration) && info.duration > 0 ? info.duration : null
     if (total && clip.start >= total) fail('range_end')
-    const inputs = streams.flatMap((f) => {
-      const ua = f.http_headers?.['User-Agent']
-      return [
-        '-ss',
-        String(clip.start),
-        '-rw_timeout',
-        '20000000',
-        '-protocol_whitelist',
-        'https,tls,tcp',
-        ...(ua && !/[\r\n]/.test(ua) ? ['-user_agent', ua] : []),
-        '-i',
-        f.url,
-      ]
-    })
     // Bound the decoded section, dimensions, bitrate and file size. No full-length input file.
     const file = join(dir, 'clip.mp4')
     await run(
@@ -182,7 +198,7 @@ export async function getClip(body, signal) {
         '-nostdin',
         '-loglevel',
         'error',
-        ...inputs,
+        ...streamInputs(streams, clip),
         '-map',
         '0:v:0',
         '-map',

@@ -10,13 +10,15 @@ Open **Interview Scope** in your user Applications folder. The launcher starts a
 4. Πατήστε **Ανάλυση με Astra · Με χρέωση** για να στείλετε το βίντεο, τον ήχο και την προαιρετική ερώτηση στην OpenAI. Πατήστε **Ισχυρισμοί** για τις πηγές ή επιλέξτε χρονική ένδειξη για αναπαραγωγή.
 5. Στη **Μεταγραφή** μπορείτε να διορθώσετε ή να αποθηκεύσετε υπότιτλους. Η διόρθωση ακυρώνει τα προηγούμενα ευρήματα. Ο νέος έλεγχος χρεώνεται χωριστά. Η **Αναφορά** εξάγει αρχείο JSON με τη μεταγραφή και τους συνδέσμους των πηγών.
 
+Αν διακοπεί προσωρινά η σύνδεση με το YouTube, η εφαρμογή δοκιμάζει ξανά έως τρεις φορές για κάθε ροή εικόνας ή ήχου. Οι επαναλήψεις γίνονται πριν από την αποστολή στο Astra και δεν καταναλώνουν μονάδες API.
+
 Στην τοπική λειτουργία, κάτω από το βίντεο, πατήστε **Μεταβολή σημάτων** για τον τύπο και τις πηγές. Στο **Μόνο πρόσωπο** η ένδειξη είναι η μεσαία από τρεις μετρήσεις. Στο **Πρόσωπο + τόνος** είναι ο μέσος όρος των δύο μεσαίων μετρήσεων. Όταν ο τόνος δεν μετριέται, η συνολική ένδειξη μένει κενή σε αυτή τη λειτουργία. Η **Προσομοίωση** εμφανίζει φανταστικά ποσοστά «Αλήθεια» και «Ψέμα» μόνο για οπτική επίδειξη. Η ένδειξη σβήνει όταν δεν εντοπίζεται πρόσωπο. Ο έλεγχος πηγών αφορά συγκεκριμένους ισχυρισμούς. Οι παύσεις, η φωνή και οι κινήσεις του προσώπου δεν αρκούν για να διαπιστώσουμε αν κάποιος λέει ψέματα.
 
 ## Paste a link
 
 Paste a public X post or YouTube video in the URL field. For paid actions, Return focuses the analysis button. Check your choices and activate the button to proceed. YouTube timestamps set **Start** automatically. To review a different section, set **Start** and **Length** in seconds, mm:ss or h:mm:ss, then use the analysis button. The default is up to five minutes from the start you selected. The review clock starts at zero. The source and start offset appear in the report export. The local file option still accepts recordings up to five minutes and 100 MiB.
 
-The importer contacts the video site without browser cookies. It creates a temporary MP4, removes that file after import or cancellation, and keeps the clip available in the current review. Nothing is added to Downloads. Live streams and restricted videos are unsupported. Some public videos may be unavailable if a platform blocks automated access.
+The importer contacts the video site without browser cookies. It reads YouTube video and audio in chunks of up to 4 MiB and retries temporary stream errors up to three times. These retries happen before any Astra upload and use no API credits. It creates a temporary MP4, removes that file after import or cancellation, and keeps the clip available in the current review. Nothing is added to Downloads. Live streams and restricted videos are unsupported. Some public videos may be unavailable if a platform blocks automated access.
 
 In **On device** mode, play the video and click **Signal change** below the player for the calculation. **Face only** uses the middle of the three facial changes. **Face + pitch** averages the middle two of four changes and pauses the total when pitch is missing. **Fictional demo** adds an optional simulated split, off by default. It needs eight frames with a detected face and a visible face now.
 
@@ -33,6 +35,8 @@ Choose **English** on the start screen to change the interface. The spoken langu
 ## Installation
 
 Use an Apple silicon Mac with Xcode Command Line Tools, Homebrew in `/opt/homebrew`, and Node 22.18 or newer. Start with the [quick start](README.md#quick-start) to clone the app and run `npm ci`. From the project directory, run these commands to add the multilingual speech model, link importer and desktop launcher.
+
+For YouTube imports, use a Homebrew FFmpeg build with HTTPS support for `request_size` and `reconnect_max_retries`. You can check these options with `ffmpeg -h protocol=https`. Tested with FFmpeg 8.1.2.
 
 The installer uses ad hoc signing unless you set `APP_IDENTITY` to your signing identity. It installs a local build in your user Applications folder. Quit any open copy before upgrading. No login item is created.
 

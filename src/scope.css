@@ -173,6 +173,17 @@ dialog {
 dialog p {
   color: #b2c7d6;
 }
+p.uploadError[role='alert'] {
+  margin: 12px 0 0;
+  padding: 11px 14px;
+  border-left: 3px solid #ffb08b;
+  border-radius: 4px 8px 8px 4px;
+  background: #371f21;
+  color: #ffe1cf;
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
 .welcome > p {
   max-width: 55ch;
   font-size: 13px;

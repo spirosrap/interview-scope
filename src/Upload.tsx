@@ -422,7 +422,7 @@ export function Upload({
           />
         </label>
       </fieldset>
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="uploadError" role="alert">{error}</p>}
       <button
         ref={action}
         className="primary analyze"

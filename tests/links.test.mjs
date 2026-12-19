@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parseLink, seconds, clockText } from '../src/link.ts'
-import { validateRequest, pickStreams } from '../links.mjs'
+import { validateRequest, pickStreams, streamInputs } from '../links.mjs'
 import { browBaseline, browDelta } from '../src/metrics.ts'
 const y = 'https://www.youtube.com/watch?v=jNQXAC9IVRw'
 const x = 'https://x.com/i/status/1234567890123456789'
@@ -76,6 +76,38 @@ test('only expected media hosts and non-live, non-DRM streams can reach the clip
   )
   assert.throws(() => pickStreams({ is_live: true, formats: [video, audio] }, 'YouTube'), /live/)
   assert.throws(() => pickStreams({ formats: [video, audio] }, 'X'), /unavailable/)
+})
+test('retries brief YouTube failures independently for video and audio without losing the seek', () => {
+  const video = { url: 'https://r1.googlevideo.com/video' }
+  const audio = { url: 'https://r1.googlevideo.com/audio' }
+  const clip = validateRequest({ url: y, start: 94, length: 300 })
+  const args = streamInputs([video, audio], clip)
+  for (const stream of [video, audio]) {
+    const input = args.splice(0, args.indexOf('-i') + 2)
+    const option = (name) => {
+      assert.ok(input.includes(name), name)
+      return input[input.indexOf(name) + 1]
+    }
+    assert.equal(option('-i'), stream.url)
+    assert.equal(option('-ss'), '94')
+    assert.equal(option('-protocol_whitelist'), 'https,tls,tcp')
+    assert.equal(Number(option('-request_size')), 4 * 1024 * 1024)
+    assert.equal(option('-reconnect_on_network_error'), '1')
+    assert.ok(option('-reconnect_on_http_error').split(',').includes('403'))
+    assert.equal(option('-reconnect_max_retries'), '3')
+    assert.equal(option('-reconnect_delay_max'), '3')
+  }
+  assert.equal(args.length, 0)
+})
+test('keeps X imports separate and rejects multiline user agents', () => {
+  const media = {
+    url: 'https://video.twimg.com/video.mp4',
+    http_headers: { 'User-Agent': 'ignored\r\nX-Extra: ignored' },
+  }
+  const args = streamInputs([media], validateRequest({ url: x, start: 0, length: 10 }))
+  assert.ok(!args.includes('-reconnect_on_http_error'))
+  assert.ok(!args.includes('-user_agent'))
+  assert.equal(args.at(-1), media.url)
 })
 test('brow readout is a relative distance with a minimum number of frames', () => {
   const frames = [0.2, 0.25, 0.25, 0.32, 0.23].map((brow) => ({ brow }))

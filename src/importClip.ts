@@ -19,8 +19,8 @@ export const linkErrors: Record<string, string> = {
     'Το βίντεο δεν είναι διαθέσιμο. Ελέγξτε αν ανοίγει χωρίς σύνδεση σε λογαριασμό ή επιλέξτε αρχείο.',
   ),
   stream: tr(
-    'The video could not be read. Try another public link or a local file.',
-    'Η ανάγνωση απέτυχε. Δοκιμάστε άλλον δημόσιο σύνδεσμο ή τοπικό αρχείο.',
+    'Couldn’t load this clip. Retry in a moment. If it still fails, open a local video file.',
+    'Το απόσπασμα δεν φορτώθηκε. Δοκιμάστε ξανά σε λίγο. Αν το πρόβλημα επιμένει, ανοίξτε ένα αρχείο βίντεο από τη συσκευή σας.',
   ),
   incomplete: tr(
     'The clip was incomplete. Retry or choose a shorter section.',
